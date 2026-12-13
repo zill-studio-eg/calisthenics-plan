@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>خطة الكالستينكس</title>
+<meta name="description" content="تمرين النهاردة، سلالم التقدم، الأكل، وتسجيل أرقامك — أوفلاين ومن غير إعلانات.">
+<meta name="theme-color" content="#0e1116">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="كالستينكس">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">خطة الكالستينكس</div>
+  <button id="themeBtn" class="iconbtn" type="button" aria-label="بدّل الوضع الليلي">🌙</button>
+</header>
+<main id="app"></main>
+<nav class="tabbar" id="tabbar">
+  <button type="button" data-tab="today"><span>🏋️</span>النهاردة</button>
+  <button type="button" data-tab="ladders"><span>🪜</span>السلالم</button>
+  <button type="button" data-tab="food"><span>🍽️</span>الأكل</button>
+  <button type="button" data-tab="log"><span>📈</span>التقدم</button>
+</nav>
+<button id="installBtn" class="installbar" type="button" hidden>📲 ثبّت التطبيق على شاشة التليفون</button>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="data-days.js"></script>
+<script src="data-videos.js"></script>
+<script src="data-ladders.js"></script>
+<script src="data-food.js"></script>
+<script src="data-prog.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
