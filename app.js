@@ -237,7 +237,7 @@ function viewFood(){
   if(S.length){
     html += '<div class="card"><h2>المكملات</h2><div class="supps">'+S.map(function(x){
       return '<div class="supp"><div class="sup-nm"><bdi>'+esc(x.name)+'</bdi></div><div class="sup-dose">'+esc(x.dose)+'</div><div class="sup-when">'+esc(x.when)+'</div></div>';
-    }).join('')+'</div><p class="muted">المكملات دي مكمّلة للأكل، مش بديل عنه. لو مش متوفرة، الأكل لوحده كفاية.</p></div>';
+    }).join('')+'</div>'+(F.suppTotal? '<div class="note">'+esc(F.suppTotal)+'</div>':'')+'<p class="muted">المكملات دي مكمّلة للأكل، مش بديل عنه. لو مش متوفرة، الأكل لوحده كفاية.</p></div>';
   }
 
   F.days.forEach(function(d){
