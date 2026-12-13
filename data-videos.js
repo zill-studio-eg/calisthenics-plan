@@ -22,5 +22,13 @@ window.EX_VIDEOS = {
   'Tuck front lever': 'lkGhntOoLNk',
   'Advanced tuck': 'lkGhntOoLNk',
   'False grip + عقلة سريعة': 'fgr2g78kLTY',
-  'ترانزيشن سلبي على بار واطي': 'ph8YnCRRDLI'
+  'ترانزيشن سلبي على بار واطي': 'ph8YnCRRDLI',
+  // إضافات: تمارين كان ناقصها فيديو
+  'L-sit': 'yb-asjaBRnM',
+  'RDL على رجل واحدة': '84hrdsHgDuQ',
+  'T raise على الأرض': 'vI6kwBrkKJQ',
+  'بلانك جانبي': '6w4cP4HKzA8',
+  'تعليق على البار': '0HBhuaD_S7M',
+  'سكوات بلغاري': 'odI77vU7STs',
+  'مسل أب (براكتس)': 'xReWsHNTZw8'
 };
