@@ -73,7 +73,7 @@ function openVideo(name, target){
   loadYT().then(function(){
     ytPlayer = new window.YT.Player('vidFrame', {
       videoId: id,
-      playerVars:{ autoplay:1, rel:0, playsinline:1, modestbranding:1, origin:location.origin },
+      playerVars:{ autoplay:1, mute:1, rel:0, playsinline:1, modestbranding:1, origin:location.origin },
       events:{ onReady:function(e){ window.__lastVideoReady = true; try{ e.target.playVideo(); }catch(err){} },
         onError:function(e){ window.__lastVideoError = e.data; if([2,5,100,101,150].indexOf(e.data)>=0) blocked(); } }
     });
