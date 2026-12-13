@@ -6,6 +6,7 @@ var WD = ['الأحد','الاثنين','الثلاثاء','الأربعاء','�
 var MO = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var MAP = {6:'d1',0:'d2',1:'rest1',2:'d3',3:'d4',4:'d5',5:'rest2'};
 var KEY='calis1';
+var APP_VER='v3';
 /* فيديو الشرح: window.EX_VIDEOS[اسم التمرين] = 'YouTubeID' */
 function vidOf(name){ var v=(window.EX_VIDEOS||{})[name]; return v||''; }
 function vidBtn(name){ var v=vidOf(name); if(!v) return ''; return '<a class="vidbtn" href="https://www.youtube.com/watch?v='+v+'" target="_blank" rel="noopener noreferrer">▶ شوف الفيديو</a>'; }
@@ -316,6 +317,9 @@ function viewLog(){
       '<button type="button" class="iconbtn" style="width:38px;height:38px;font-size:16px" data-del="'+e.d+'" aria-label="امسح">🗑</button></div>';
   });
   html += '</div></div>';
+
+  html += '<div class="card tight"><div class="verline"><span>نسخة التطبيق: <b class="ltr">'+APP_VER+'</b></span>'+
+    '<button type="button" class="btn ghost" style="width:auto;margin:0;min-height:40px;padding:0 14px;font-size:14px" data-update="1">تحقق من تحديث</button></div></div>';
   return html;
 }
 
@@ -348,6 +352,11 @@ app.addEventListener('click', function(ev){
     var unit = mm.u==='sec' ? 'ثانية' : 'عدّة';
     var ans = prompt('الرقم المقترح للجلسة ('+unit+'):', String(ss.v));
     if(ans!==null && ans.trim()!=='' && !isNaN(+ans)) setManual(dk3, day3.key, ex3, Math.round(+ans));
+  } else if(t.hasAttribute('data-update')){
+    toast('بنتأكد من التحديث…');
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
+      navigator.serviceWorker.getRegistration().then(function(r){ if(r) r.update(); }).catch(function(){});
+    }
   } else if(t.hasAttribute('data-rest')){
     state.restDef = +t.getAttribute('data-rest'); save(); render();
   } else if(t.hasAttribute('data-pick')){

@@ -16,7 +16,7 @@ html,body{margin:0;padding:0}
 body{
   background:var(--bg); color:var(--txt);
   font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic","Droid Arabic Naskh",Arial,sans-serif;
-  font-size:17px; line-height:1.65; padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  font-size:17px; line-height:1.65; padding-bottom:calc(112px + env(safe-area-inset-bottom));
 }
 h1,h2,h3,h4{margin:0 0 8px; line-height:1.35; font-weight:800}
 p{margin:0 0 10px}
@@ -204,3 +204,4 @@ input[type=number]{-moz-appearance:textfield}
   color:var(--accent); font-size:14px; font-weight:800; text-decoration:none;
 }
 .vidbtn:active{background:color-mix(in srgb, var(--accent) 26%, transparent)}
+.verline{display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:14px; color:var(--dim)}
