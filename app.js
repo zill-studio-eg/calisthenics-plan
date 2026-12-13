@@ -6,10 +6,77 @@ var WD = ['الأحد','الاثنين','الثلاثاء','الأربعاء','�
 var MO = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var MAP = {6:'d1',0:'d2',1:'rest1',2:'d3',3:'d4',4:'d5',5:'rest2'};
 var KEY='calis1';
-var APP_VER='v3';
+var APP_VER='v5';
 /* فيديو الشرح: window.EX_VIDEOS[اسم التمرين] = 'YouTubeID' */
 function vidOf(name){ var v=(window.EX_VIDEOS||{})[name]; return v||''; }
-function vidBtn(name){ var v=vidOf(name); if(!v) return ''; return '<a class="vidbtn" href="https://www.youtube.com/watch?v='+v+'" target="_blank" rel="noopener noreferrer">▶ شوف الفيديو</a>'; }
+function clipOf(name){ return (window.EX_CLIPS||{})[name] || null; }
+function vidBtn(name, target){
+  if(!vidOf(name) && !clipOf(name)) return '';
+  return '<button type="button" class="vidbtn" data-video="'+esc(name)+'" data-target="'+esc(target||'')+'">▶ شوف الحركة</button>';
+}
+
+/* ---------- فيديو جوه التطبيق ---------- */
+var ytLoading=null, ytPlayer=null;
+function loadYT(){
+  if(window.YT && window.YT.Player) return Promise.resolve();
+  if(ytLoading) return ytLoading;
+  ytLoading = new Promise(function(res, rej){
+    var t = setTimeout(function(){ rej(new Error('timeout')); }, 8000);
+    window.onYouTubeIframeAPIReady = function(){ clearTimeout(t); res(); };
+    var sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api';
+    sc.onerror = function(){ clearTimeout(t); rej(new Error('load')); };
+    document.head.appendChild(sc);
+  });
+  return ytLoading;
+}
+function ytUrl(id){ return 'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&modestbranding=1'; }
+function closeVideo(){
+  var ov = $('vidOv'); if(!ov) return;
+  try{ if(ytPlayer && ytPlayer.destroy){ ytPlayer.destroy(); } }catch(e){}
+  ytPlayer = null;
+  var vs = ov.querySelectorAll('video'); for(var v=0;v<vs.length;v++){ try{ vs[v].pause(); vs[v].removeAttribute('src'); vs[v].load(); }catch(e){} }
+  var fr = ov.querySelectorAll('iframe'); for(var i=0;i<fr.length;i++){ try{ fr[i].src='about:blank'; }catch(e){} fr[i].parentNode && fr[i].parentNode.removeChild(fr[i]); }
+  ov.parentNode && ov.parentNode.removeChild(ov);
+}
+function openVideo(name, target){
+  var id = vidOf(name), clip = clipOf(name);
+  if(!id && !clip) return;
+  closeVideo();
+  var ov = document.createElement('div'); ov.id='vidOv'; ov.className='vidov';
+  var media = clip
+    ? '<div class="vidframe"><video id="vidVid" autoplay loop muted playsinline preload="metadata" src="'+esc(clip.src)+'"></video></div>'
+    : '<div class="vidframe"><div id="vidFrame"></div></div>';
+  var foot = clip
+    ? '<div class="vidfoot"><span class="muted">الفيديو الأصلي: </span><a class="vidalt" href="'+esc(clip.from)+'" target="_blank" rel="noopener noreferrer">'+esc(clip.label||'المصدر')+'</a></div>'
+    : '<div class="vidfoot"><span class="muted">مش شغال؟ </span><a class="vidalt" href="https://www.youtube.com/watch?v='+id+'" target="_blank" rel="noopener noreferrer">افتح في يوتيوب</a></div>';
+  ov.innerHTML = '<div class="vidsheet" role="dialog" aria-modal="true" aria-label="فيديو '+esc(name)+'">'+
+    '<div class="vidhead"><span class="vidtitle"><bdi>'+esc(name)+'</bdi></span><button type="button" class="vidclose" id="vidX" aria-label="إغلاق">✕</button></div>'+
+    (target? '<div class="vidtarget">'+esc(target)+'</div>':'')+
+    media + foot + '</div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', function(e){ if(e.target === ov) closeVideo(); });
+  ov.querySelector('#vidX').addEventListener('click', closeVideo);
+  var blocked = function(){
+    var f = ov.querySelector('.vidframe'); if(!f) return;
+    f.innerHTML = '<div class="vidblocked"><div class="vidlock">🔒</div><p>الفيديو ده صاحبه مانع تشغيله جوه تطبيقات تانية، فمش هيشتغل هنا.</p>'+
+      '<a class="btn primary" style="display:block;text-align:center;text-decoration:none;padding:14px" href="https://www.youtube.com/watch?v='+id+'" target="_blank" rel="noopener noreferrer">افتحه في يوتيوب</a></div>';
+  };
+  if(clip){
+    var vd = ov.querySelector('#vidVid');
+    if(vd){ try{ vd.play(); }catch(e){} }
+    return;
+  }
+  loadYT().then(function(){
+    ytPlayer = new window.YT.Player('vidFrame', {
+      videoId: id,
+      playerVars:{ autoplay:1, rel:0, playsinline:1, modestbranding:1, origin:location.origin },
+      events:{ onError:function(e){ window.__lastVideoError = e.data; if([2,5,100,101,150].indexOf(e.data)>=0) blocked(); } }
+    });
+  }).catch(function(){
+    var host = ov.querySelector('#vidFrame'); if(!host) return;
+    host.innerHTML = '<iframe src="'+ytUrl(id)+'" title="'+esc(name)+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>';
+  });
+}
 
 var state = {
   tab:'today',
@@ -151,7 +218,7 @@ function viewToday(){
                 : '<div class="step"><button type="button" data-dec="'+i+','+j+'" aria-label="قلل">−</button><b>'+val+'</b><button type="button" data-inc="'+i+','+j+'" aria-label="زوّد">+</button></div>')+
           '<button type="button" class="tick'+(dn?' on':'')+'" data-set="'+i+','+j+'" aria-pressed="'+(dn?'true':'false')+'" aria-label="مجموعة '+(j+1)+' — '+esc(ex[0])+'">'+(dn?'✓':'')+'</button></div>';
       }
-      html += '</div>'+vidBtn(ex[0])+'</div></div></div>';
+      html += '</div>'+vidBtn(ex[0], ex[1])+'</div></div></div>';
     });
     html += '<div class="note">المهارة الأول دايمًا وإنت فريش، وبعدها القوة، وبعدها المساعد. متوصلش المهارة للفشل — سيب محاولة في الطانك.</div>';
   }
@@ -212,7 +279,7 @@ function viewLadders(){
       '<div class="note">'+esc(lad.startNote)+'</div>';
     lad.stages.forEach(function(st,i){
       html += '<div class="stage'+(i===cur?' cur':'')+'"><img src="'+st[1]+'" alt="'+esc(st[0])+'" data-img="'+st[1]+'">'+
-        '<div style="flex:1"><p class="stnum">الدرجة '+(i+1)+(i===cur?' <span class="badge">إنت هنا</span>':'')+'</p><p class="nm"><bdi>'+esc(st[0])+'</bdi></p>'+vidBtn(st[0])+
+        '<div style="flex:1"><p class="stnum">الدرجة '+(i+1)+(i===cur?' <span class="badge">إنت هنا</span>':'')+'</p><p class="nm"><bdi>'+esc(st[0])+'</bdi></p>'+vidBtn(st[0], '')+
         '<p class="kv"><b>الشغل:</b> '+esc(st[2])+'</p>'+
         '<p class="kv"><b>المدة المتوقعة:</b> '+esc(st[3])+'</p>'+
         '<p class="kv"><b>بتنتقل لما:</b> '+esc(st[4])+'</p>'+
@@ -235,7 +302,9 @@ function viewFood(){
       '<div><b class="ltr">2600–2700</b><span>أيام الراحة</span></div>'+
       '<div><b class="ltr">150–160</b><span>جرام بروتين</span></div>'+
     '</div>'+
-    '<p class="muted" style="margin-top:6px">'+esc(T.training||'')+' في أيام التمرين · '+esc(T.rest||'')+' في أيام الراحة · '+esc(T.protein||'')+' في اليومين.</p></div>';
+    '<p class="muted" style="margin-top:6px">'+esc(T.training||'')+' في أيام التمرين · '+esc(T.rest||'')+' في أيام الراحة · '+esc(T.protein||'')+' في اليومين.</p>'+
+    (F.cooking? '<div class="cookrow"><span>'+esc(F.cooking.label)+'</span><b class="ltr">'+F.cooking.kcal+'</b></div><p class="muted" style="margin-top:2px">البند ده محسوب <b>جوّه</b> الإجمالي اليومي فوق، مش زيادة عليه.</p><p class="muted">'+esc(F.cooking.note)+'</p>':'')+
+    '</div>';
   html += '<div class="card"><h2>الأكل: زيادة تدريجية لـ78 كجم</h2><p class="muted">'+esc(F.intro)+'</p>'+
     '<table class="tbl">'+F.facts.map(function(f){return '<tr><th>'+esc(f[0])+'</th><td>'+esc(f[1])+'</td></tr>';}).join('')+'</table></div>';
   if(S.length){
@@ -352,6 +421,8 @@ app.addEventListener('click', function(ev){
     var unit = mm.u==='sec' ? 'ثانية' : 'عدّة';
     var ans = prompt('الرقم المقترح للجلسة ('+unit+'):', String(ss.v));
     if(ans!==null && ans.trim()!=='' && !isNaN(+ans)) setManual(dk3, day3.key, ex3, Math.round(+ans));
+  } else if(t.hasAttribute('data-video')){
+    openVideo(t.getAttribute('data-video'), t.getAttribute('data-target'));
   } else if(t.hasAttribute('data-update')){
     toast('بنتأكد من التحديث…');
     if(navigator.serviceWorker && navigator.serviceWorker.getRegistration){
