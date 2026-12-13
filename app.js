@@ -6,7 +6,7 @@ var WD = ['الأحد','الاثنين','الثلاثاء','الأربعاء','�
 var MO = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var MAP = {6:'d1',0:'d2',1:'rest1',2:'d3',3:'d4',4:'d5',5:'rest2'};
 var KEY='calis1';
-var APP_VER='v6';
+var APP_VER='v7';
 /* فيديو الشرح: window.EX_VIDEOS[اسم التمرين] = 'YouTubeID' */
 function vidOf(name){
   var v=(window.EX_VIDEOS||{})[name]; if(!v) return null;
@@ -42,6 +42,13 @@ function closeVideo(){
   var fr = ov.querySelectorAll('iframe'); for(var i=0;i<fr.length;i++){ try{ fr[i].src='about:blank'; }catch(e){} fr[i].parentNode && fr[i].parentNode.removeChild(fr[i]); }
   ov.parentNode && ov.parentNode.removeChild(ov);
 }
+function showPlay(ov, player){
+  var f = ov.querySelector('.vidframe'); if(!f || f.querySelector('.vidplay')) return;
+  var b = document.createElement('button'); b.type='button'; b.className='vidplay'; b.setAttribute('aria-label','شغّل الفيديو');
+  b.innerHTML = '<span class="vidplayicon">▶</span><span class="vidplaytxt">شغّل الحركة</span>';
+  b.addEventListener('click', function(ev){ ev.stopPropagation(); try{ player.playVideo(); }catch(e){} b.parentNode && b.parentNode.removeChild(b); });
+  f.appendChild(b);
+}
 function openVideo(name, target){
   var vid = vidOf(name), clip = clipOf(name), id = vid? vid.id : '';
   if(!id && !clip) return;
@@ -52,7 +59,7 @@ function openVideo(name, target){
     : '<div class="vidframe'+(vid && vid.short?' short':'')+'"><div id="vidFrame"></div></div>';
   var foot = clip
     ? '<div class="vidfoot"><span class="muted">الفيديو الأصلي: </span><a class="vidalt" href="'+esc(clip.from)+'" target="_blank" rel="noopener noreferrer">'+esc(clip.label||'المصدر')+'</a></div>'
-    : '<div class="vidfoot"><span class="muted">مش شغال؟ </span><a class="vidalt" href="https://www.youtube.com/watch?v='+id+'" target="_blank" rel="noopener noreferrer">افتح في يوتيوب</a></div>';
+    : '<div class="vidfoot" id="vidFoot" hidden></div>';
   ov.innerHTML = '<div class="vidsheet" role="dialog" aria-modal="true" aria-label="فيديو '+esc(name)+'">'+
     '<div class="vidhead"><span class="vidtitle"><bdi>'+esc(name)+'</bdi></span><button type="button" class="vidclose" id="vidX" aria-label="إغلاق">✕</button></div>'+
     (target? '<div class="vidtarget">'+esc(target)+'</div>':'')+
@@ -60,8 +67,14 @@ function openVideo(name, target){
   document.body.appendChild(ov);
   ov.addEventListener('click', function(e){ if(e.target === ov) closeVideo(); });
   ov.querySelector('#vidX').addEventListener('click', closeVideo);
+  var showFoot = function(){
+    var ft = ov.querySelector('#vidFoot'); if(!ft) return;
+    ft.hidden = false;
+    ft.innerHTML = '<span class="muted">مش شغال؟ </span><a class="vidalt" href="https://www.youtube.com/watch?v='+id+'" target="_blank" rel="noopener noreferrer">افتح في يوتيوب</a>';
+  };
   var blocked = function(){
     var f = ov.querySelector('.vidframe'); if(!f) return;
+    showFoot();
     f.innerHTML = '<div class="vidblocked"><div class="vidlock">🔒</div><p>الفيديو ده صاحبه مانع تشغيله جوه تطبيقات تانية، فمش هيشتغل هنا.</p>'+
       '<a class="btn primary" style="display:block;text-align:center;text-decoration:none;padding:14px" href="https://www.youtube.com/watch?v='+id+'" target="_blank" rel="noopener noreferrer">افتحه في يوتيوب</a></div>';
   };
@@ -74,8 +87,20 @@ function openVideo(name, target){
     ytPlayer = new window.YT.Player('vidFrame', {
       videoId: id,
       playerVars:{ autoplay:1, mute:1, rel:0, playsinline:1, modestbranding:1, origin:location.origin },
-      events:{ onReady:function(e){ window.__lastVideoReady = true; try{ e.target.playVideo(); }catch(err){} },
-        onError:function(e){ window.__lastVideoError = e.data; if([2,5,100,101,150].indexOf(e.data)>=0) blocked(); } }
+      events:{
+        onReady:function(e){
+          window.__lastVideoReady = true;
+          try{ e.target.playVideo(); }catch(err){}
+          setTimeout(function(){
+            var st = -1; try{ st = e.target.getPlayerState(); }catch(err){}
+            if(st !== 1 && ov.parentNode) showPlay(ov, e.target);
+          }, 2000);
+        },
+        onStateChange:function(e){
+          if(e.data === 1){ var pb = ov.querySelector('.vidplay'); if(pb) pb.parentNode.removeChild(pb); }
+        },
+        onError:function(e){ window.__lastVideoError = e.data; if([2,5,100,101,150].indexOf(e.data)>=0) blocked(); else showFoot(); }
+      }
     });
   }).catch(function(){
     var host = ov.querySelector('#vidFrame'); if(!host) return;
