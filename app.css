@@ -195,3 +195,12 @@ input[type=number]{-moz-appearance:textfield}
 .supp .sup-nm{font-weight:800; font-size:16px}
 .supp .sup-dose{font-size:14px; color:var(--txt); margin-top:2px}
 .supp .sup-when{font-size:13px; color:var(--dim); margin-top:2px}
+/* زرار شوف الفيديو */
+.vidbtn{
+  display:inline-flex; align-items:center; gap:6px; margin-top:8px;
+  padding:9px 16px; min-height:42px; border-radius:999px;
+  background:color-mix(in srgb, var(--accent) 14%, transparent);
+  border:1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  color:var(--accent); font-size:14px; font-weight:800; text-decoration:none;
+}
+.vidbtn:active{background:color-mix(in srgb, var(--accent) 26%, transparent)}

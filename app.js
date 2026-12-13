@@ -6,6 +6,9 @@ var WD = ['الأحد','الاثنين','الثلاثاء','الأربعاء','�
 var MO = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var MAP = {6:'d1',0:'d2',1:'rest1',2:'d3',3:'d4',4:'d5',5:'rest2'};
 var KEY='calis1';
+/* فيديو الشرح: window.EX_VIDEOS[اسم التمرين] = 'YouTubeID' */
+function vidOf(name){ var v=(window.EX_VIDEOS||{})[name]; return v||''; }
+function vidBtn(name){ var v=vidOf(name); if(!v) return ''; return '<a class="vidbtn" href="https://www.youtube.com/watch?v='+v+'" target="_blank" rel="noopener noreferrer">▶ شوف الفيديو</a>'; }
 
 var state = {
   tab:'today',
@@ -147,7 +150,7 @@ function viewToday(){
                 : '<div class="step"><button type="button" data-dec="'+i+','+j+'" aria-label="قلل">−</button><b>'+val+'</b><button type="button" data-inc="'+i+','+j+'" aria-label="زوّد">+</button></div>')+
           '<button type="button" class="tick'+(dn?' on':'')+'" data-set="'+i+','+j+'" aria-pressed="'+(dn?'true':'false')+'" aria-label="مجموعة '+(j+1)+' — '+esc(ex[0])+'">'+(dn?'✓':'')+'</button></div>';
       }
-      html += '</div></div></div></div>';
+      html += '</div>'+vidBtn(ex[0])+'</div></div></div>';
     });
     html += '<div class="note">المهارة الأول دايمًا وإنت فريش، وبعدها القوة، وبعدها المساعد. متوصلش المهارة للفشل — سيب محاولة في الطانك.</div>';
   }
@@ -208,7 +211,7 @@ function viewLadders(){
       '<div class="note">'+esc(lad.startNote)+'</div>';
     lad.stages.forEach(function(st,i){
       html += '<div class="stage'+(i===cur?' cur':'')+'"><img src="'+st[1]+'" alt="'+esc(st[0])+'" data-img="'+st[1]+'">'+
-        '<div style="flex:1"><p class="stnum">الدرجة '+(i+1)+(i===cur?' <span class="badge">إنت هنا</span>':'')+'</p><p class="nm"><bdi>'+esc(st[0])+'</bdi></p>'+
+        '<div style="flex:1"><p class="stnum">الدرجة '+(i+1)+(i===cur?' <span class="badge">إنت هنا</span>':'')+'</p><p class="nm"><bdi>'+esc(st[0])+'</bdi></p>'+vidBtn(st[0])+
         '<p class="kv"><b>الشغل:</b> '+esc(st[2])+'</p>'+
         '<p class="kv"><b>المدة المتوقعة:</b> '+esc(st[3])+'</p>'+
         '<p class="kv"><b>بتنتقل لما:</b> '+esc(st[4])+'</p>'+
