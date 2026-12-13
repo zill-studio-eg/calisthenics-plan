@@ -1,1 +1,18 @@
-ewogICJuYW1lIjogItiu2LfYqSDYp9mE2YPYp9mE2LPYqtmK2YbZg9izIiwKICAic2hvcnRfbmFtZSI6ICLZg9in2YTYs9iq2YrZhtmD2LMiLAogICJkZXNjcmlwdGlvbiI6ICLYqtmF2LHZitmGINin2YTZhtmH2KfYsdiv2KnYjCDYs9mE2KfZhNmFINin2YTYqtmC2K/ZhdiMINin2YTYo9mD2YTYjCDZiNiq2LPYrNmK2YQg2KPYsdmC2KfZhdmDLiDYo9mI2YHZhNin2YrZhiDZiNmF2YYg2LrZitixINil2LnZhNin2YbYp9iqLiIsCiAgImxhbmciOiAiYXIiLAogICJkaXIiOiAicnRsIiwKICAic3RhcnRfdXJsIjogIi4vaW5kZXguaHRtbCIsCiAgInNjb3BlIjogIi4vIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAib3JpZW50YXRpb24iOiAicG9ydHJhaXQiLAogICJiYWNrZ3JvdW5kX2NvbG9yIjogIiMwZTExMTYiLAogICJ0aGVtZV9jb2xvciI6ICIjMGUxMTE2IiwKICAiaWNvbnMiOiBbCiAgICB7ICJzcmMiOiAiaWNvbnMvaWNvbi0xOTIucG5nIiwgInNpemVzIjogIjE5MngxOTIiLCAidHlwZSI6ICJpbWFnZS9wbmciLCAicHVycG9zZSI6ICJhbnkiIH0sCiAgICB7ICJzcmMiOiAiaWNvbnMvaWNvbi01MTIucG5nIiwgInNpemVzIjogIjUxMng1MTIiLCAidHlwZSI6ICJpbWFnZS9wbmciLCAicHVycG9zZSI6ICJhbnkiIH0sCiAgICB7ICJzcmMiOiAiaWNvbnMvaWNvbi1tYXNrYWJsZS01MTIucG5nIiwgInNpemVzIjogIjUxMng1MTIiLCAidHlwZSI6ICJpbWFnZS9wbmciLCAicHVycG9zZSI6ICJtYXNrYWJsZSIgfQogIF0KfQo=
+{
+  "name": "خطة الكالستينكس",
+  "short_name": "كالستينكس",
+  "description": "تمرين النهاردة، سلالم التقدم، الأكل، وتسجيل أرقامك. أوفلاين ومن غير إعلانات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1116",
+  "theme_color": "#0e1116",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
