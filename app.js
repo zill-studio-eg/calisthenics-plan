@@ -14,7 +14,9 @@ var state = {
   pick:{},       // { '2026-12-14': 'd3' }
   stages:{},     // { handstand: 1 }
   entries:[],    // [{d:'2026-12-14', w:69, pu:9, ps:40}]
-  shop:{}        // { 0:true }
+  shop:{},       // { 0:true }
+  prog:{},       // { 'd1#اسم': {v,w,why,detail,since} }  سلسلة التعديل التلقائي
+  snap:{}        // { '2026-12-14': { 'd1#اسم': {v,w} } }  الرقم المثبت لكل يوم
 };
 try{ var raw = localStorage.getItem(KEY); if(raw){ var s = JSON.parse(raw); for(var k in s){ if(s[k]!==undefined) state[k]=s[k]; } } }catch(e){}
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
@@ -35,13 +37,81 @@ function dayFor(dateKey){
   var key = MAP[now.getDay()];
   return D.filter(function(x){return x.key===key;})[0];
 }
-function setsOf(dateKey, dayKey, i){ var g = state.log[dateKey]||{}; return g[dayKey+':'+i]||[]; }
-function toggleSet(dateKey, dayKey, i, n){
+function progKey(dayKey, ex){ return dayKey+'#'+ex[0]; }
+function meta(dayKey, ex){ return (window.PLAN_PROG||{})[progKey(dayKey,ex)] || null; }
+function chain(dayKey, ex){
+  var k = progKey(dayKey, ex), m = meta(dayKey, ex);
+  if(!state.prog[k]) state.prog[k] = { v: m? m.start : 0, w: (m && m.w)? m.w : 0, why:'start', detail:'', since:null };
+  return state.prog[k];
+}
+function presFor(dateKey, dayKey, ex){
+  var k = progKey(dayKey, ex), c = chain(dayKey, ex);
+  var day = state.snap[dateKey] || (state.snap[dateKey]={});
+  if(!day[k]){ day[k] = { v:c.v, w:c.w }; save(); }
+  return day[k];
+}
+function unitTxt(m, v){ return m.u==='sec' ? v+' ثانية' : v+' عدّة'; }
+function presNow(m, s){ return m.w ? (s.v+' عدّات · '+s.w+' كجم') : unitTxt(m, s.v); }
+function presLine(dateKey, dayKey, ex, s){
+  var m = meta(dayKey, ex); if(!m) return '';
+  if(m.u==='skill') return 'الرقم بيتحدد من سلّم التقدم';
+  var c = chain(dayKey, ex), now = presNow(m, s);
+  if(c.why==='manual' && c.since===dateKey) return 'النهاردة: '+now+' — عدّلتها بنفسك';
+  if(c.since===dateKey) return 'النهاردة: '+now+' · الجلسة الجاية: '+presNow(m, c)+' — '+c.detail;
+  if(c.since && c.since<dateKey) return 'النهاردة: '+now+' — '+c.detail;
+  return 'النهاردة: '+now+' — أول جلسة';
+}
+function logsOf(dateKey, dayKey, i){
+  var g = state.log[dateKey]||{}, rec = g[dayKey+':'+i];
+  if(!rec) return {v:[], d:[]};
+  if(Array.isArray(rec)){ var d=rec.map(Boolean); return {v:[], d:d}; }  // توافق مع النسخة القديمة
+  return {v:rec.v||[], d:rec.d||[]};
+}
+function saveLogs(dateKey, dayKey, i, rec){
   var g = state.log[dateKey]||(state.log[dateKey]={});
-  var arr = (g[dayKey+':'+i]||[]).slice(0,n);
-  while(arr.length<n) arr.push(false);
-  arr[n] = !arr[n];
-  g[dayKey+':'+i]=arr; save(); render();
+  g[dayKey+':'+i] = {v:rec.v, d:rec.d}; save();
+}
+function toggleSet(dateKey, dayKey, ex, i, j){
+  var rec = logsOf(dateKey, dayKey, i), s = presFor(dateKey, dayKey, ex);
+  rec.d[j] = !rec.d[j];
+  if(rec.d[j] && !rec.v[j]) rec.v[j] = s.v;
+  saveLogs(dateKey, dayKey, i, rec);
+  if(rec.d.slice(0,ex[2]).every(Boolean)) advance(dateKey, dayKey, ex, i, rec);
+  render();
+}
+function bumpSet(dateKey, dayKey, ex, i, j, delta){
+  var rec = logsOf(dateKey, dayKey, i), s = presFor(dateKey, dayKey, ex);
+  var cur = +rec.v[j] || s.v;
+  rec.v[j] = Math.max(0, Math.min(500, cur + delta));
+  saveLogs(dateKey, dayKey, i, rec); render();
+}
+function advance(dateKey, dayKey, ex, i, rec){
+  var m = meta(dayKey, ex); if(!m || m.u==='skill') return;
+  var c = chain(dayKey, ex); if(c.since === dateKey) return;
+  var s = presFor(dateKey, dayKey, ex);
+  var vals = []; for(var j=0;j<ex[2];j++){ vals.push(+rec.v[j] || s.v); }
+  var mx = Math.max.apply(null, vals), below = vals.filter(function(x){ return x < m.min; }).length;
+  var allMax = vals.every(function(x){ return x >= m.max; });
+  var v = s.v, w = s.w, why='same', detail='ثابت';
+  if(m.u==='sec'){
+    if(vals.every(function(x){ return x >= s.v; })){ v = Math.min(60, s.v + 5); why='up'; detail='زوّدنا 5 ثواني لأنك كمّلت الهدف كامل في كل المجموعات'; }
+    else if(below >= 2){ v = Math.max(m.min, s.v - 5); why='down'; detail='نزّلنا 5 ثواني لأنك جبت أقل من '+m.min+' ثانية في '+below+' مجموعات'; }
+  } else if(allMax){
+    if(m.ws){ w = s.w + m.ws; why='up'; detail='زوّدنا '+m.ws+' كجم لأنك جبت '+m.max+' في كل المجموعات'; }
+    else { v = s.v + 1; why='up'; detail='زوّدنا لأنك جبت '+m.max+' في كل المجموعات'; }
+  } else if(below >= 2){
+    if(m.ws){ w = Math.max(0, s.w - m.ws); why='down'; detail='نزّلنا '+m.ws+' كجم لأنك جبت أقل من '+m.min+' في '+below+' مجموعات'; }
+    else { v = Math.max(m.min, s.v - 1); why='down'; detail='نزّلنا لأنك جبت أقل من '+m.min+' في '+below+' مجموعات'; }
+  }
+  if(v===s.v && w===s.w){ why='same'; detail='ثابت'; }
+  state.prog[progKey(dayKey, ex)] = { v:v, w:w, why:why, detail:detail, since:dateKey };
+  save();
+}
+function setManual(dateKey, dayKey, ex, val){
+  var m = meta(dayKey, ex), s = presFor(dateKey, dayKey, ex);
+  s.v = Math.max(0, Math.min(500, val));
+  state.prog[progKey(dayKey, ex)] = { v:s.v, w:s.w, why:'manual', detail:'عدّلتها بنفسك', since:dateKey };
+  save(); render();
 }
 function viewToday(){
   var now = new Date(), dk = todayKey(now), day = dayFor(dk);
@@ -52,17 +122,30 @@ function viewToday(){
     html += '<p class="muted">لو عايز تمرّن النهاردة بدل الراحة، اختار يوم:</p>';
   } else {
     var total=0, done=0;
-    day.ex.forEach(function(ex,i){ total+=ex[2]; var a=setsOf(dk,day.key,i); for(var j=0;j<ex[2];j++){ if(a[j]) done++; } });
+    day.ex.forEach(function(ex,i){ total+=ex[2]; var r=logsOf(dk,day.key,i); for(var j=0;j<ex[2];j++){ if(r.d[j]) done++; } });
     var pct = total? Math.round(done/total*100):0;
     html += '<div class="progress"><i style="width:'+pct+'%"></i></div><div class="sub">'+done+' من '+total+' مجموعة'+(pct===100?' — خلصت النهاردة 💪':'')+'</div>';
+    html += '<div class="restset">راحة بين المجموعات: '+[60,90,120,180].map(function(x){
+      return '<button type="button" data-rest="'+x+'" class="'+(restDefault()===x?'on':'')+'">'+x+'ث</button>';
+    }).join('')+'</div>';
     day.ex.forEach(function(ex,i){
-      var a = setsOf(dk,day.key,i), all=true;
-      for(var j=0;j<ex[2];j++){ if(!a[j]) all=false; }
+      var m = meta(day.key, ex), s = m? presFor(dk, day.key, ex) : null;
+      var r = logsOf(dk, day.key, i), all = true;
+      for(var j=0;j<ex[2];j++){ if(!r.d[j]) all=false; }
       html += '<div class="ex"><div class="ex-top"><img src="'+ex[3]+'" alt="'+esc(ex[0])+'" data-img="'+ex[3]+'">'+
-        '<div style="flex:1"><p class="ex-name"><bdi>'+esc(ex[0])+'</bdi>'+(all?' <span class="badge">خلصت</span>':'')+'</p><p class="ex-target">'+esc(ex[1])+'</p>'+
-        '<div class="sets">';
+        '<div style="flex:1"><p class="ex-name"><bdi>'+esc(ex[0])+'</bdi>'+(all?' <span class="badge">خلصت</span>':'')+'</p><p class="ex-target">'+esc(ex[1])+'</p>';
+      if(m){
+        html += '<p class="pres'+(chain(day.key,ex).why==='up'?' up':(chain(day.key,ex).why==='down'?' down':''))+'">'+esc(presLine(dk, day.key, ex, s))+
+          (m.u!=='skill'? ' <button type="button" class="editbtn" data-edit="'+i+'" aria-label="عدّل الرقم">✎</button>':'')+'</p>';
+      }
+      html += '<div class="setrows">';
+      var skill = m && m.u==='skill';
       for(var j=0;j<ex[2];j++){
-        html += '<button type="button" class="set'+(a[j]?' done':'')+'" data-set="'+i+','+j+'" aria-pressed="'+(a[j]?'true':'false')+'" aria-label="مجموعة '+(j+1)+' — '+esc(ex[0])+'">'+(a[j]?'✓':'')+' '+(j+1)+'</button>';
+        var dn = !!r.d[j], val = r.v[j] || (s? s.v : '');
+        html += '<div class="setrow'+(dn?' done':'')+'"><span class="si">'+(j+1)+'</span>'+
+          (skill? '<div class="skilllbl">محاولة '+(j+1)+'</div>'
+                : '<div class="step"><button type="button" data-dec="'+i+','+j+'" aria-label="قلل">−</button><b>'+val+'</b><button type="button" data-inc="'+i+','+j+'" aria-label="زوّد">+</button></div>')+
+          '<button type="button" class="tick'+(dn?' on':'')+'" data-set="'+i+','+j+'" aria-pressed="'+(dn?'true':'false')+'" aria-label="مجموعة '+(j+1)+' — '+esc(ex[0])+'">'+(dn?'✓':'')+'</button></div>';
       }
       html += '</div></div></div></div>';
     });
@@ -75,6 +158,43 @@ function viewToday(){
   html += '</div>';
   return html;
 }
+
+/* ---------- تايمر الراحة ---------- */
+function restDefault(){ return state.restDef || 90; }
+function restFor(dayKey, ex){ var m = meta(dayKey, ex); return (m && m.rest) ? m.rest : restDefault(); }
+function startTimer(sec){
+  state.timer = { end: Date.now() + sec*1000, total: sec*1000 };
+  save(); paintTimer();
+}
+function stopTimer(){ state.timer = null; save(); var el=$('timerOv'); if(el) el.remove(); }
+function paintTimer(){
+  var el = $('timerOv');
+  if(!state.timer){ if(el) el.remove(); return; }
+  if(!el){
+    el = document.createElement('div'); el.id='timerOv'; el.className='timerov';
+    el.innerHTML = '<div class="tbox"><div class="tcircle"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="54"/><circle class="fg" id="tArc" cx="60" cy="60" r="54"/></svg><div class="tnum" id="tNum">0:00</div></div>'+
+      '<div class="tlbl">راحة — المجموعة الجاية</div>'+
+      '<div class="trow"><button type="button" id="tPlus">+30 ثانية</button><button type="button" id="tSkip">تخطي</button></div></div>';
+    document.body.appendChild(el);
+    el.querySelector('#tPlus').addEventListener('click', function(){ state.timer.end += 30000; state.timer.total += 30000; save(); paintTimer(); });
+    el.querySelector('#tSkip').addEventListener('click', stopTimer);
+  }
+  var left = Math.max(0, state.timer.end - Date.now());
+  var mm = Math.floor(left/60000), ss = Math.ceil((left % 60000)/1000);
+  if(ss===60){ mm++; ss=0; }
+  var num = el.querySelector('#tNum');
+  if(left>0){ num.textContent = mm + ':' + String(ss).padStart(2,'0'); }
+  var arc = el.querySelector('#tArc'), C = 2*Math.PI*54;
+  arc.style.strokeDasharray = C;
+  arc.style.strokeDashoffset = C * (1 - (state.timer.total? Math.min(1, left/state.timer.total) : 0));
+  if(left<=0 && !state.timer.done){
+    state.timer.done = true;
+    if(navigator.vibrate) navigator.vibrate([200,100,200]);
+    num.textContent = 'خلصت ✓';
+    setTimeout(function(){ if(state.timer && state.timer.done) stopTimer(); }, 2500);
+  }
+}
+setInterval(function(){ if(state.timer) paintTimer(); }, 500);
 
 /* ---------- السلالم ---------- */
 function viewLadders(){
@@ -199,7 +319,22 @@ app.addEventListener('click', function(ev){
   if(!t) return;
   if(t.hasAttribute('data-set')){
     var p = t.getAttribute('data-set').split(','), dk = todayKey(), day = dayFor(dk);
-    toggleSet(dk, day.key, +p[0], +p[1]);
+    var ex = day.ex[+p[0]]; if(!ex) return;
+    var wasDone = !!logsOf(dk, day.key, +p[0]).d[+p[1]];
+    toggleSet(dk, day.key, ex, +p[0], +p[1]);
+    if(!wasDone) startTimer(restFor(day.key, ex));
+  } else if(t.hasAttribute('data-inc') || t.hasAttribute('data-dec')){
+    var q = t.getAttribute(t.hasAttribute('data-inc')?'data-inc':'data-dec').split(',');
+    var dk2 = todayKey(), day2 = dayFor(dk2), ex2 = day2.ex[+q[0]]; if(!ex2) return;
+    bumpSet(dk2, day2.key, ex2, +q[0], +q[1], t.hasAttribute('data-inc')? 1 : -1);
+  } else if(t.hasAttribute('data-edit')){
+    var dk3 = todayKey(), day3 = dayFor(dk3), ex3 = day3.ex[+t.getAttribute('data-edit')]; if(!ex3) return;
+    var mm = meta(day3.key, ex3), ss = presFor(dk3, day3.key, ex3);
+    var unit = mm.u==='sec' ? 'ثانية' : 'عدّة';
+    var ans = prompt('الرقم المقترح للجلسة ('+unit+'):', String(ss.v));
+    if(ans!==null && ans.trim()!=='' && !isNaN(+ans)) setManual(dk3, day3.key, ex3, Math.round(+ans));
+  } else if(t.hasAttribute('data-rest')){
+    state.restDef = +t.getAttribute('data-rest'); save(); render();
   } else if(t.hasAttribute('data-pick')){
     var v = t.getAttribute('data-pick'), dk2 = todayKey();
     if(v) state.pick[dk2]=v; else delete state.pick[dk2];
@@ -241,6 +376,8 @@ $('themeBtn').addEventListener('click', function(){
 });
 
 /* ---------- init ---------- */
+(function timerInit(){ if(state.timer && state.timer.end && state.timer.end > Date.now()) paintTimer(); else if(state.timer){ state.timer=null; save(); } })();
+(function migrate(){ var ch=false; for(var d in state.log){ for(var k in state.log[d]){ if(Array.isArray(state.log[d][k])){ state.log[d][k] = {v:[], d: state.log[d][k].map(Boolean)}; ch=true; } } } if(ch) save(); })();
 document.documentElement.setAttribute('data-theme', state.theme||'dark');
 $('themeBtn').textContent = (state.theme||'dark')==='dark'?'🌙':'☀️';
 var h = (location.hash||'').replace('#','');

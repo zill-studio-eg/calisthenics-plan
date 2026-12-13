@@ -152,3 +152,37 @@ input[type=number]{-moz-appearance:textfield}
 .warnbox{background:color-mix(in srgb,var(--warn) 12%,transparent); border:1px solid color-mix(in srgb,var(--warn) 35%,transparent); border-radius:14px; padding:12px; font-size:14.5px; margin:10px 0}
 .muted{color:var(--dim); font-size:14px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+/* سطر الرقم المقترح */
+.pres{margin:8px 0 2px; font-size:14px; line-height:1.5; background:var(--card2); border-radius:12px; padding:8px 10px; display:flex; align-items:center; gap:8px; justify-content:space-between; border-inline-start:3px solid transparent}
+.pres.up{border-inline-start-color:var(--accent)}
+.pres.down{border-inline-start-color:var(--warn)}
+.editbtn{flex:none; width:34px; height:34px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--dim); font-size:15px; cursor:pointer; font-family:inherit}
+/* صفوف المجموعات */
+.setrows{display:flex; flex-direction:column; gap:7px; margin-top:10px}
+.setrow{display:flex; align-items:center; gap:8px}
+.setrow .si{width:20px; font-size:13px; color:var(--dim); font-weight:700; text-align:center}
+.step{display:flex; align-items:center; background:var(--card2); border:1.5px solid var(--line); border-radius:14px; overflow:hidden; flex:1; max-width:200px}
+.step button{width:48px; height:46px; border:0; background:transparent; color:var(--txt); font-size:22px; font-weight:700; cursor:pointer; font-family:inherit}
+.step b{flex:1; text-align:center; font-size:17px; font-variant-numeric:tabular-nums}
+.tick{width:48px; height:46px; border-radius:14px; border:1.5px solid var(--line); background:var(--card2); color:var(--dim); font-size:18px; font-weight:800; cursor:pointer; flex:none; font-family:inherit}
+.tick.on{background:var(--accent); border-color:var(--accent); color:var(--accentTxt)}
+.setrow.done .step{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+/* اختيار مدة الراحة */
+.restset{display:flex; gap:6px; align-items:center; margin-top:10px; font-size:13px; color:var(--dim); flex-wrap:wrap}
+.restset button{min-height:36px; padding:0 12px; border-radius:999px; border:1px solid var(--line); background:var(--card2); color:var(--dim); font-family:inherit; font-size:13px; font-weight:700; cursor:pointer}
+.restset button.on{border-color:var(--accent); color:var(--accent); background:color-mix(in srgb,var(--accent) 14%,transparent)}
+/* تايمر الراحة */
+.timerov{position:fixed; inset:0; z-index:60; background:rgba(6,9,13,.95); display:flex; align-items:center; justify-content:center; padding:20px}
+.tbox{text-align:center; width:100%; max-width:340px}
+.tcircle{position:relative; width:260px; height:260px; margin:0 auto}
+.tcircle svg{width:100%; height:100%; transform:rotate(-90deg)}
+.tcircle circle{fill:none; stroke-width:8; stroke-linecap:round}
+.tcircle .bg{stroke:rgba(255,255,255,.10)}
+.tcircle .fg{stroke:var(--accent); transition:stroke-dashoffset .3s linear}
+.tnum{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:54px; font-weight:800; color:#fff; font-variant-numeric:tabular-nums}
+.tlbl{margin-top:14px; color:#b9c2cf; font-size:15px}
+.trow{display:flex; gap:10px; margin-top:18px}
+.trow button{flex:1; min-height:54px; border-radius:16px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#fff; font-family:inherit; font-size:16px; font-weight:800; cursor:pointer}
+.trow button#tSkip{background:var(--accent); border-color:var(--accent); color:#062014}
+.skilllbl{flex:1; max-width:200px; height:46px; display:flex; align-items:center; justify-content:center; background:var(--card2); border:1.5px dashed var(--line); border-radius:14px; font-size:14px; color:var(--dim)}
