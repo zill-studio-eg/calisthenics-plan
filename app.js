@@ -224,9 +224,21 @@ function viewLadders(){
 
 /* ---------- الأكل ---------- */
 function viewFood(){
-  var html = '<div class="card"><h2>الأكل: زيادة تدريجية لـ78 كجم</h2><p class="muted">'+esc(F.intro)+'</p><div class="kcal">'+
-    '<div><b class="ltr">2600–2750</b><span>سعرة في اليوم</span></div><div><b class="ltr">140–160</b><span>جرام بروتين</span></div></div>'+
+  var T = F.totals || {}, S = F.supps || [];
+  var html = '<div class="card"><h2>الإجمالي اليومي</h2>'+
+    '<div class="kcal3">'+
+      '<div><b class="ltr">2900–3000</b><span>أيام التمرين</span></div>'+
+      '<div><b class="ltr">2600–2700</b><span>أيام الراحة</span></div>'+
+      '<div><b class="ltr">150–160</b><span>جرام بروتين</span></div>'+
+    '</div>'+
+    '<p class="muted" style="margin-top:6px">'+esc(T.training||'')+' في أيام التمرين · '+esc(T.rest||'')+' في أيام الراحة · '+esc(T.protein||'')+' في اليومين.</p></div>';
+  html += '<div class="card"><h2>الأكل: زيادة تدريجية لـ78 كجم</h2><p class="muted">'+esc(F.intro)+'</p>'+
     '<table class="tbl">'+F.facts.map(function(f){return '<tr><th>'+esc(f[0])+'</th><td>'+esc(f[1])+'</td></tr>';}).join('')+'</table></div>';
+  if(S.length){
+    html += '<div class="card"><h2>المكملات</h2><div class="supps">'+S.map(function(x){
+      return '<div class="supp"><div class="sup-nm"><bdi>'+esc(x.name)+'</bdi></div><div class="sup-dose">'+esc(x.dose)+'</div><div class="sup-when">'+esc(x.when)+'</div></div>';
+    }).join('')+'</div><p class="muted">المكملات دي مكمّلة للأكل، مش بديل عنه. لو مش متوفرة، الأكل لوحده كفاية.</p></div>';
+  }
 
   F.days.forEach(function(d){
     var k=0,p=0;

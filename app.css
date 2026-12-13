@@ -186,3 +186,12 @@ input[type=number]{-moz-appearance:textfield}
 .trow button{flex:1; min-height:54px; border-radius:16px; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.06); color:#fff; font-family:inherit; font-size:16px; font-weight:800; cursor:pointer}
 .trow button#tSkip{background:var(--accent); border-color:var(--accent); color:#062014}
 .skilllbl{flex:1; max-width:200px; height:46px; display:flex; align-items:center; justify-content:center; background:var(--card2); border:1.5px dashed var(--line); border-radius:14px; font-size:14px; color:var(--dim)}
+.kcal3{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0}
+.kcal3 div{background:var(--card2); border-radius:14px; padding:10px 6px; text-align:center}
+.kcal3 b{display:block; font-size:17px; color:var(--accent)}
+.kcal3 span{font-size:12px; color:var(--dim); display:block; margin-top:2px}
+.supps{display:flex; flex-direction:column; gap:10px; margin:10px 0}
+.supp{background:var(--card2); border-radius:14px; padding:12px 14px; border-inline-start:3px solid var(--accent)}
+.supp .sup-nm{font-weight:800; font-size:16px}
+.supp .sup-dose{font-size:14px; color:var(--txt); margin-top:2px}
+.supp .sup-when{font-size:13px; color:var(--dim); margin-top:2px}
