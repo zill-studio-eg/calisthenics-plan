@@ -6,9 +6,13 @@ var WD = ['الأحد','الاثنين','الثلاثاء','الأربعاء','�
 var MO = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var MAP = {6:'d1',0:'d2',1:'rest1',2:'d3',3:'d4',4:'d5',5:'rest2'};
 var KEY='calis1';
-var APP_VER='v5';
+var APP_VER='v6';
 /* فيديو الشرح: window.EX_VIDEOS[اسم التمرين] = 'YouTubeID' */
-function vidOf(name){ var v=(window.EX_VIDEOS||{})[name]; return v||''; }
+function vidOf(name){
+  var v=(window.EX_VIDEOS||{})[name]; if(!v) return null;
+  if(typeof v === 'string') return { id:v, short:false };
+  return { id:v.id, short:!!v.short };
+}
 function clipOf(name){ return (window.EX_CLIPS||{})[name] || null; }
 function vidBtn(name, target){
   if(!vidOf(name) && !clipOf(name)) return '';
@@ -39,13 +43,13 @@ function closeVideo(){
   ov.parentNode && ov.parentNode.removeChild(ov);
 }
 function openVideo(name, target){
-  var id = vidOf(name), clip = clipOf(name);
+  var vid = vidOf(name), clip = clipOf(name), id = vid? vid.id : '';
   if(!id && !clip) return;
   closeVideo();
   var ov = document.createElement('div'); ov.id='vidOv'; ov.className='vidov';
   var media = clip
-    ? '<div class="vidframe"><video id="vidVid" autoplay loop muted playsinline preload="metadata" src="'+esc(clip.src)+'"></video></div>'
-    : '<div class="vidframe"><div id="vidFrame"></div></div>';
+    ? '<div class="vidframe'+(clip.portrait?' portrait':'')+'"><video id="vidVid" autoplay loop muted playsinline preload="metadata" src="'+esc(clip.src)+'"></video></div>'
+    : '<div class="vidframe'+(vid && vid.short?' short':'')+'"><div id="vidFrame"></div></div>';
   var foot = clip
     ? '<div class="vidfoot"><span class="muted">الفيديو الأصلي: </span><a class="vidalt" href="'+esc(clip.from)+'" target="_blank" rel="noopener noreferrer">'+esc(clip.label||'المصدر')+'</a></div>'
     : '<div class="vidfoot"><span class="muted">مش شغال؟ </span><a class="vidalt" href="https://www.youtube.com/watch?v='+id+'" target="_blank" rel="noopener noreferrer">افتح في يوتيوب</a></div>';
@@ -70,7 +74,8 @@ function openVideo(name, target){
     ytPlayer = new window.YT.Player('vidFrame', {
       videoId: id,
       playerVars:{ autoplay:1, rel:0, playsinline:1, modestbranding:1, origin:location.origin },
-      events:{ onError:function(e){ window.__lastVideoError = e.data; if([2,5,100,101,150].indexOf(e.data)>=0) blocked(); } }
+      events:{ onReady:function(e){ window.__lastVideoReady = true; try{ e.target.playVideo(); }catch(err){} },
+        onError:function(e){ window.__lastVideoError = e.data; if([2,5,100,101,150].indexOf(e.data)>=0) blocked(); } }
     });
   }).catch(function(){
     var host = ov.querySelector('#vidFrame'); if(!host) return;
