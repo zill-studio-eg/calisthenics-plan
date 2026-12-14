@@ -6,7 +6,7 @@ var WD = ['الأحد','الاثنين','الثلاثاء','الأربعاء','�
 var MO = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var MAP = {6:'d1',0:'d2',1:'rest1',2:'d3',3:'d4',4:'d5',5:'rest2'};
 var KEY='calis1';
-var APP_VER='v7';
+var APP_VER='v8';
 /* فيديو الشرح: window.EX_VIDEOS[اسم التمرين] = 'YouTubeID' */
 function vidOf(name){
   var v=(window.EX_VIDEOS||{})[name]; if(!v) return null;
@@ -33,7 +33,7 @@ function loadYT(){
   });
   return ytLoading;
 }
-function ytUrl(id){ return 'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&modestbranding=1'; }
+function ytUrl(id, st, en){ return 'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&modestbranding=1'+(st?'&start='+st+'&end='+en:''); }
 function closeVideo(){
   var ov = $('vidOv'); if(!ov) return;
   try{ if(ytPlayer && ytPlayer.destroy){ ytPlayer.destroy(); } }catch(e){}
@@ -51,6 +51,7 @@ function showPlay(ov, player){
 }
 function openVideo(name, target){
   var vid = vidOf(name), clip = clipOf(name), id = vid? vid.id : '';
+  var vst = (vid && vid.st)? vid.st : 0, ven = (vid && vid.en)? vid.en : 0;
   if(!id && !clip) return;
   closeVideo();
   var ov = document.createElement('div'); ov.id='vidOv'; ov.className='vidov';
@@ -86,7 +87,7 @@ function openVideo(name, target){
   loadYT().then(function(){
     ytPlayer = new window.YT.Player('vidFrame', {
       videoId: id,
-      playerVars:{ autoplay:1, mute:1, rel:0, playsinline:1, modestbranding:1, origin:location.origin },
+      playerVars:(function(){ var pv={ autoplay:1, mute:1, rel:0, playsinline:1, modestbranding:1, origin:location.origin }; if(vst){ pv.start=vst; pv.end=ven; } return pv; })(),
       events:{
         onReady:function(e){
           window.__lastVideoReady = true;
@@ -98,13 +99,14 @@ function openVideo(name, target){
         },
         onStateChange:function(e){
           if(e.data === 1){ var pb = ov.querySelector('.vidplay'); if(pb) pb.parentNode.removeChild(pb); }
+          if(e.data === 0 && vst && ov.parentNode){ try{ e.target.seekTo(vst, true); e.target.playVideo(); }catch(err){} }
         },
         onError:function(e){ window.__lastVideoError = e.data; if([2,5,100,101,150].indexOf(e.data)>=0) blocked(); else showFoot(); }
       }
     });
   }).catch(function(){
     var host = ov.querySelector('#vidFrame'); if(!host) return;
-    host.innerHTML = '<iframe src="'+ytUrl(id)+'" title="'+esc(name)+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>';
+    host.innerHTML = '<iframe src="'+ytUrl(id, vst, ven)+'" title="'+esc(name)+'" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>';
   });
 }
 
