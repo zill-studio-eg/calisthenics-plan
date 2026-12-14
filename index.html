@@ -34,7 +34,7 @@
     if(ev && ev.message){ fail(); }
   }, true);
   window.addEventListener('unhandledrejection', function(){ fail(); });
-  window.addEventListener('load', function(){ setTimeout(function(){ var m=document.getElementById('app'); if(m && !m.children.length){ fail(); } }, 2500); });
+  window.addEventListener('load', function(){ setTimeout(function(){ var noCss=false; try{ noCss = !document.styleSheets || document.styleSheets.length===0; }catch(e){ noCss=true; } var m=document.getElementById('app'); if(noCss || (m && !m.children.length)){ fail(); } }, 2500); });
 })();
 </script>
 </head>
