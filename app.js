@@ -11,7 +11,7 @@ var APP_VER='v8';
 function vidOf(name){
   var v=(window.EX_VIDEOS||{})[name]; if(!v) return null;
   if(typeof v === 'string') return { id:v, short:false };
-  return { id:v.id, short:!!v.short };
+  return { id:v.id, short:!!v.short, st:v.st||0, en:v.en||0 };
 }
 function clipOf(name){ return (window.EX_CLIPS||{})[name] || null; }
 function vidBtn(name, target){
