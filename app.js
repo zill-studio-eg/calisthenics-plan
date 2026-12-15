@@ -6,7 +6,7 @@ var WD = ['الأحد','الاثنين','الثلاثاء','الأربعاء','�
 var MO = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 var MAP = {6:'d1',0:'d2',1:'rest1',2:'d3',3:'d4',4:'d5',5:'rest2'};
 var KEY='calis1';
-var APP_VER='v10';
+var APP_VER='v11';
 if('serviceWorker' in navigator){ try{ navigator.serviceWorker.getRegistrations().then(function(rs){ for(var i=0;i<rs.length;i++){ try{ rs[i].update(); }catch(e){} } }); }catch(e){} }
 /* فيديو الشرح: window.EX_VIDEOS[اسم التمرين] = 'YouTubeID' */
 function vidOf(name){
@@ -120,7 +120,9 @@ var state = {
   entries:[],    // [{d:'2026-12-14', w:69, pu:9, ps:40}]
   shop:{},       // { 0:true }
   prog:{},       // { 'd1#اسم': {v,w,why,detail,since} }  سلسلة التعديل التلقائي
-  snap:{}        // { '2026-12-14': { 'd1#اسم': {v,w} } }  الرقم المثبت لكل يوم
+  snap:{},       // { '2026-12-14': { 'd1#اسم': {v,w} } }  الرقم المثبت لكل يوم
+  sess:null,     // جلسة التمرين المفتوحة {dk,day,start,ei,si,restEnd,restTotal,end}
+  sessions:[]    // تاريخ الجلسات [{dk,day,start,end,sets}]
 };
 try{ var raw = localStorage.getItem(KEY); if(raw){ var s = JSON.parse(raw); for(var k in s){ if(s[k]!==undefined) state[k]=s[k]; } } }catch(e){}
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
@@ -232,6 +234,8 @@ function viewToday(){
     html += '<div class="restset">راحة بين المجموعات: '+[60,90,120,180].map(function(x){
       return '<button type="button" data-rest="'+x+'" class="'+(restDefault()===x?'on':'')+'">'+x+'ث</button>';
     }).join('')+'</div>';
+    html += '<button type="button" class="btn primary big" data-s-start="1">'+(done===total && total? 'ابدأ تمرينة تانية ▶' : 'ابدأ التمرينة ▶')+'</button>';
+    html += '<p class="muted" style="text-align:center;margin:2px 0 0">الجلسة بتمشي لوحدها: مجموعة ورا مجموعة، والراحة تعدّ لوحدها.</p>';
     day.ex.forEach(function(ex,i){
       var m = meta(day.key, ex), s = m? presFor(dk, day.key, ex) : null;
       var r = logsOf(dk, day.key, i), all = true;
@@ -298,7 +302,7 @@ function paintTimer(){
     setTimeout(function(){ if(state.timer && state.timer.done) stopTimer(); }, 2500);
   }
 }
-setInterval(function(){ if(state.timer) paintTimer(); }, 500);
+setInterval(function(){ if(state.timer) paintTimer(); if(state.sess && state.sess.restEnd) paintSessRest(); var se=$('sElapsed'); if(se && state.sess) se.textContent = fmtSec((Date.now()-state.sess.start)/1000); }, 400);
 
 /* ---------- السلالم ---------- */
 function viewLadders(){
@@ -425,10 +429,139 @@ function viewLog(){
   return html;
 }
 
+/* ---------- جلسة تمرين كاملة (وضع موجّه) ---------- */
+function fmtSec(t){ t=Math.max(0,Math.round(t)); var h=Math.floor(t/3600), m=Math.floor((t%3600)/60), sec=t%60;
+  return (h? h+':'+String(m).padStart(2,'0') : String(m))+':'+String(sec).padStart(2,'0'); }
+function sessDay(key){ return D.filter(function(x){ return x.key===key; })[0]; }
+function sessTotal(day){ var t=0; day.ex.forEach(function(ex){ t+=ex[2]; }); return t; }
+function sessDone(dk, day){
+  var n=0;
+  day.ex.forEach(function(ex,i){ var r=logsOf(dk, day.key, i); for(var j=0;j<ex[2];j++){ if(r.d[j]) n++; } });
+  return n;
+}
+function sessNext(day, ei, si){
+  if(si+1 < day.ex[ei][2]) return { ei:ei, si:si+1 };
+  if(ei+1 < day.ex.length) return { ei:ei+1, si:0 };
+  return null;
+}
+function sessFirstOpen(dk, day){
+  for(var i=0;i<day.ex.length;i++){ var r=logsOf(dk, day.key, i);
+    for(var j=0;j<day.ex[i][2];j++){ if(!r.d[j]) return { ei:i, si:j }; } }
+  return null;
+}
+function sessWord(m){ return (m && m.u==='skill') ? 'محاولة' : 'المجموعة'; }
+function sessTarget(m, s){
+  if(!m) return '';
+  if(m.u==='skill') return 'محاولة';
+  if(m.u==='sec') return s.v+' <small>ثانية</small>';
+  return s.w ? (s.v+' <small>عدّات · '+s.w+' كجم</small>') : (s.v+' <small>عدّة</small>');
+}
+function startSession(){
+  var dk = todayKey(), day = dayFor(dk);
+  if(!day || day.rest){ toast('النهاردة يوم راحة — اختار يوم تمرين الأول'); return; }
+  var pos = sessFirstOpen(dk, day) || { ei:0, si:0 };
+  state.timer = null;
+  state.sess = { dk:dk, day:day.key, start:Date.now(), ei:pos.ei, si:pos.si, restEnd:0, restTotal:0, end:0 };
+  save(); render();
+}
+function sessMark(){
+  var S = state.sess; if(!S || S.end) return;
+  var day = sessDay(S.day), ex = day.ex[S.ei]; if(!ex) return;
+  var rec = logsOf(S.dk, day.key, S.ei), s = presFor(S.dk, day.key, ex);
+  rec.d[S.si] = true;
+  if(rec.v[S.si]===undefined) rec.v[S.si] = s.v;
+  saveLogs(S.dk, day.key, S.ei, rec);
+  var all = true; for(var j=0;j<ex[2];j++){ if(!rec.d[j]) all = false; }
+  if(all) advance(S.dk, day.key, ex, S.ei, rec);
+  var nx = sessNext(day, S.ei, S.si);
+  if(!nx){ endSession(); return; }
+  var rest = restFor(day.key, ex);
+  S.ei = nx.ei; S.si = nx.si;
+  S.restEnd = Date.now() + rest*1000; S.restTotal = rest*1000;
+  save(); render();
+}
+function endSession(){
+  var S = state.sess; if(!S) return;
+  var day = sessDay(S.day);
+  S.end = Date.now(); S.restEnd = 0; S.restTotal = 0;
+  state.sessions = state.sessions || [];
+  state.sessions.push({ dk:S.dk, day:S.day, start:S.start, end:S.end, sets: day? sessDone(S.dk, day) : 0 });
+  if(state.sessions.length>60) state.sessions = state.sessions.slice(-60);
+  if(navigator.vibrate) navigator.vibrate([160,80,160,80,240]);
+  save(); render();
+}
+function closeSession(){ state.sess = null; save(); render(); }
+function paintSessRest(){
+  var S = state.sess; if(!S || !S.restEnd) return;
+  var left = Math.max(0, S.restEnd - Date.now());
+  var num = $('sNum'), bar = $('sBar');
+  if(num) num.textContent = fmtSec(left/1000);
+  if(bar) bar.style.width = (S.restTotal? Math.max(0, Math.min(100, left/S.restTotal*100)) : 0)+'%';
+  if(left<=0){
+    S.restEnd = 0; S.restTotal = 0; save();
+    if(navigator.vibrate) navigator.vibrate([200,90,200]);
+    render();
+  }
+}
+function nextTrainingInfo(dk){
+  var d = new Date(dk+'T12:00:00'); d.setDate(d.getDate()+1);
+  var day1 = dayFor(todayKey(d));
+  if(day1 && !day1.rest) return { title:'بكرة: '+day1.tag+' — '+day1.title, detail: day1.ex.length+' تمارين · '+sessTotal(day1)+' مجموعة' };
+  for(var i=2;i<=8;i++){
+    var dd = new Date(dk+'T12:00:00'); dd.setDate(dd.getDate()+i);
+    var dy = dayFor(todayKey(dd));
+    if(dy && !dy.rest) return { title:'بكرة راحة 😴', detail:'أقرب تمرين: '+arDate(dd)+' — '+dy.title+' · '+dy.ex.length+' تمارين · '+sessTotal(dy)+' مجموعة' };
+  }
+  return { title:'بكرة راحة 😴', detail:'مفيش يوم تمرين قريب في الجدول' };
+}
+function viewSession(){
+  var S = state.sess, day = sessDay(S.day);
+  if(!day){ closeSession(); return ''; }
+  var total = sessTotal(day), done = sessDone(S.dk, day);
+  var pct = total? Math.round(done/total*100) : 0;
+  var head = '<div class="card sess"><div class="hd"><div><h2>التمرينة</h2><div class="sub">'+esc(day.tag)+' · '+esc(day.title)+'</div></div>'+
+    '<button type="button" class="iconbtn" data-s-close="1" aria-label="اقفل التمرينة">✕</button></div>'+
+    '<div class="progress"><i style="width:'+pct+'%"></i></div>'+
+    '<div class="sessmeta"><span>خلصت <b>'+done+'</b> من '+total+' مجموعة</span><span>الوقت <b id="sElapsed">'+fmtSec((Date.now()-S.start)/1000)+'</b></span></div>';
+
+  if(S.end){
+    var secs = Math.max(0, Math.round((S.end - S.start)/1000)), t = nextTrainingInfo(S.dk);
+    return head + '<div class="sum"><div class="big">💪</div><h3>خلصت التمرينة</h3>'+
+      '<div class="sumgrid"><div><b>'+done+'</b><span>مجموعة خلّصتها</span></div><div><b>'+fmtSec(secs)+'</b><span>الوقت الفعلي</span></div></div>'+
+      '<p class="muted">'+esc(day.tag)+' · '+esc(day.title)+' — '+done+' من '+total+' مجموعة.</p>'+
+      '<div class="note"><b>'+esc(t.title)+'</b><br>'+esc(t.detail)+'</div>'+
+      '<button type="button" class="btn primary" data-s-finish="1">تمام، اقفل التمرينة</button></div></div>';
+  }
+
+  var ex = day.ex[S.ei], m = meta(day.key, ex), s = presFor(S.dk, day.key, ex);
+  var nx = sessNext(day, S.ei, S.si), nextTxt = '';
+  if(nx){ var nex = day.ex[nx.ei];
+    nextTxt = '<bdi>'+esc(nex[0])+'</bdi> — '+sessWord(meta(day.key, nex))+' '+(nx.si+1)+' من '+nex[2]; }
+  var curTxt = '<bdi>'+esc(ex[0])+'</bdi> — '+sessWord(m)+' '+(S.si+1)+' من '+ex[2];
+  if(S.restEnd && S.restEnd > Date.now()){
+    return head + '<div class="sessrest"><p class="rlbl">راحة</p>'+
+      '<div class="rnum" id="sNum">'+fmtSec((S.restEnd-Date.now())/1000)+'</div>'+
+      '<div class="rbar"><i id="sBar" style="width:'+(S.restTotal? (S.restEnd-Date.now())/S.restTotal*100 : 0)+'%"></i></div>'+
+      '<div class="srow"><button type="button" data-s-plus="1">+٣٠ ثانية</button><button type="button" class="pri" data-s-skip="1">تخطي الراحة</button></div>'+
+      '<p class="muted" style="margin-top:14px">بعد الراحة: '+curTxt+'</p></div></div>';
+  }
+  return head + '<div class="sessnow">'+
+    (ex[3]? '<img class="sthumb" src="'+ex[3]+'" alt="'+esc(ex[0])+'">':'')+
+    '<p class="sex"><bdi>'+esc(ex[0])+'</bdi></p>'+
+    '<p class="sset">'+sessWord(m)+' '+(S.si+1)+' من '+ex[2]+'</p>'+
+    '<div class="starget">'+sessTarget(m, s)+'</div>'+
+    (m && m.u==='skill'? '<p class="muted">محاولة واحدة كاملة — من غير ما توصل للفشل.</p>':'')+
+    '<button type="button" class="btn primary big" data-s-done="1">خلصت '+(m && m.u==='skill'?'المحاولة':'المجموعة')+' ✓</button>'+
+    (nx? '<p class="muted" style="margin-top:12px">بعد كده: '+nextTxt+'</p>' : '<p class="muted" style="margin-top:12px">دي آخر مجموعة في التمرينة.</p>')+
+    '</div></div>';
+}
+
 /* ---------- render ---------- */
 function render(){
-  var html = state.tab==='today'? viewToday() : state.tab==='ladders'? viewLadders() : state.tab==='food'? viewFood() : viewLog();
+  var html = state.sess ? viewSession() : (state.tab==='today'? viewToday() : state.tab==='ladders'? viewLadders() : state.tab==='food'? viewFood() : viewLog());
   app.innerHTML = html;
+  var tb = $('tabbar'); if(tb) tb.hidden = !!state.sess;
+  document.body.classList.toggle('insession', !!state.sess);
   document.querySelectorAll('#tabbar button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab')===state.tab); });
   window.scrollTo(0,0);
 }
@@ -477,6 +610,18 @@ app.addEventListener('click', function(ev){
   } else if(t.hasAttribute('data-del')){
     var dk3 = t.getAttribute('data-del');
     if(confirm('تمسح تسجيل '+dk3+'؟')){ state.entries = state.entries.filter(function(e){return e.d!==dk3;}); save(); render(); }
+  } else if(t.hasAttribute('data-s-start')){
+    startSession();
+  } else if(t.hasAttribute('data-s-done')){
+    sessMark();
+  } else if(t.hasAttribute('data-s-plus')){
+    if(state.sess && state.sess.restEnd){ state.sess.restEnd += 30000; state.sess.restTotal += 30000; save(); render(); }
+  } else if(t.hasAttribute('data-s-skip')){
+    if(state.sess){ state.sess.restEnd = 0; state.sess.restTotal = 0; save(); render(); }
+  } else if(t.hasAttribute('data-s-close')){
+    if(confirm('تطلع من التمرينة؟ اللي علّمت عليه محفوظ.')) closeSession();
+  } else if(t.hasAttribute('data-s-finish')){
+    closeSession();
   } else if(t.hasAttribute('data-img')){
     var lb = document.createElement('div'); lb.className='lightbox';
     lb.innerHTML = '<img src="'+t.getAttribute('data-img')+'" alt="">';
@@ -505,6 +650,7 @@ $('themeBtn').addEventListener('click', function(){
 
 /* ---------- init ---------- */
 (function timerInit(){ if(state.timer && state.timer.end && state.timer.end > Date.now()) paintTimer(); else if(state.timer){ state.timer=null; save(); } })();
+(function sessInit(){ if(state.sess && state.sess.dk !== todayKey()){ state.sess = null; save(); } if(!state.sessions) state.sessions = []; })();
 (function migrate(){ var ch=false; for(var d in state.log){ for(var k in state.log[d]){ if(Array.isArray(state.log[d][k])){ state.log[d][k] = {v:[], d: state.log[d][k].map(Boolean)}; ch=true; } } } if(ch) save(); })();
 document.documentElement.setAttribute('data-theme', state.theme||'dark');
 $('themeBtn').textContent = (state.theme||'dark')==='dark'?'🌙':'☀️';
@@ -516,5 +662,5 @@ var deferredPrompt=null;
 window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferredPrompt=e; $('installBtn').hidden=false; document.body.classList.add('hasinstall'); });
 $('installBtn').addEventListener('click', function(){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt=null; } this.hidden=true; document.body.classList.remove('hasinstall'); });
 
-if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=10').catch(function(){}); }); }
+if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js?v=11').catch(function(){}); }); }
 })();
