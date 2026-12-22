@@ -136,12 +136,20 @@ function openVideo(name, target){
 
 /* ---------- form guidance ---------- */
 function formKeyOf(name){ return (window.FORM_BY_NAME||{})[name] || null; }
+function formOf(name){
+  var lv = window.FORMS_BY_LEVEL ? window.FORMS_BY_LEVEL[name] : null;
+  if(lv) return lv;
+  var k = formKeyOf(name);
+  if(!k) return null;
+  if((window.NO_FAMILY_FORM||[]).indexOf(name) >= 0) return null;
+  return (window.FORMS||{})[k] || null;
+}
 function formBtn(name){
-  var k = formKeyOf(name); if(!k || !window.FORMS || !window.FORMS[k]) return '';
+  if(!formOf(name)) return '';
   return '<button type="button" class="formbtn" data-form="'+esc(name)+'">📋 Form</button>';
 }
 function openForm(name){
-  var k = formKeyOf(name), f = k && window.FORMS ? window.FORMS[k] : null;
+  var f = formOf(name);
   if(!f) return;
   var ov = document.createElement('div'); ov.id='formOv'; ov.className='vidov';
   ov.innerHTML = '<div class="vidsheet" role="dialog" aria-modal="true" aria-label="Form '+esc(name)+'">'+
