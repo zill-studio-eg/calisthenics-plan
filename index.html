@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>خطة الكالستينكس</title>
-<meta name="description" content="تمرين النهاردة، سلالم التقدم، الأكل، وتسجيل أرقامك — أوفلاين ومن غير إعلانات.">
+<title>AB Thenics</title>
+<meta name="description" content="Today's workout, skill ladders, food and your numbers — offline, no ads.">
 <meta name="theme-color" content="#0e1116">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="كالستينكس">
-<link rel="stylesheet" href="app.css?v=11">
+<meta name="apple-mobile-web-app-title" content="AB Thenics">
+<link rel="stylesheet" href="app.css?v=12">
 <script>
 (function(){
   var shown=false;
@@ -23,9 +23,9 @@
     try{
       var d=document.createElement('div');
       d.innerHTML='<div style="position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0e1116;color:#e7ecf3;font-family:system-ui,-apple-system,sans-serif;padding:24px;text-align:center">'
-        +'<p style="font-size:18px;font-weight:800;margin:0">في مشكلة في تحميل التطبيق</p>'
-        +'<p style="font-size:14px;opacity:.75;margin:0;line-height:1.6">اضغط «حدّث» وهيرجع يشتغل عادي. بياناتك محفوظة على الجهاز.</p>'
-        +'<button type="button" onclick="location.reload()" style="padding:13px 26px;border-radius:999px;border:0;background:#4ade80;color:#0b0f14;font-weight:800;font-size:16px;font-family:inherit">حدّث</button>'
+        +'<p style="font-size:18px;font-weight:800;margin:0">The app could not load</p>'
+        +'<p style="font-size:14px;opacity:.75;margin:0;line-height:1.6">Tap reload and it will come back. Your data is saved on this phone.</p>'
+        +'<button type="button" onclick="location.reload()" style="padding:13px 26px;border-radius:999px;border:0;background:#4ade80;color:#0b0f14;font-weight:800;font-size:16px;font-family:inherit">Reload</button>'
         +'</div>';
       document.body.appendChild(d);
     }catch(e){}
@@ -40,25 +40,27 @@
 </script>
 </head>
 <body>
+<div id="splash"><div class="spmark">AB</div><div class="spname">AB Thenics</div><div class="sptag">Calisthenics coach</div></div>
 <header class="topbar">
-  <div class="brand">خطة الكالستينكس</div>
-  <button id="themeBtn" class="iconbtn" type="button" aria-label="بدّل الوضع الليلي">🌙</button>
+  <div class="brand">AB Thenics</div>
+  <button id="themeBtn" class="iconbtn" type="button" aria-label="Toggle dark mode">🌙</button>
 </header>
 <main id="app"></main>
 <nav class="tabbar" id="tabbar">
-  <button type="button" data-tab="today"><span>🏋️</span>النهاردة</button>
-  <button type="button" data-tab="ladders"><span>🪜</span>السلالم</button>
-  <button type="button" data-tab="food"><span>🍽️</span>الأكل</button>
-  <button type="button" data-tab="log"><span>📈</span>التقدم</button>
+  <button type="button" data-tab="today"><span>🏋️</span>Today</button>
+  <button type="button" data-tab="plan"><span>🎯</span>Plan</button>
+  <button type="button" data-tab="ladders"><span>🪜</span>Ladders</button>
+  <button type="button" data-tab="food"><span>🍽️</span>Food</button>
+  <button type="button" data-tab="log"><span>📈</span>Progress</button>
 </nav>
-<button id="installBtn" class="installbar" type="button" hidden>📲 ثبّت التطبيق على شاشة التليفون</button>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="data-days.js?v=11"></script>
-<script src="data-videos.js?v=11"></script>
-<script src="data-clips.js?v=11"></script>
-<script src="data-ladders.js?v=11"></script>
-<script src="data-food.js?v=11"></script>
-<script src="data-prog.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="data-exercises.js?v=12"></script>
+<script src="data-food.js?v=12"></script>
+<script src="plan.js?v=12"></script>
+<script src="app.js?v=12"></script>
+<script>
+setTimeout(function(){ var s=document.getElementById('splash'); if(s){ s.classList.add('gone'); setTimeout(function(){ s.remove(); },400);} }, 700);
+if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+</script>
 </body>
 </html>

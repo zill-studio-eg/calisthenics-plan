@@ -1,0 +1,159 @@
+/* Assessment scoring + plan generation. Everything runs offline and is deterministic. */
+window.PLAN_CALC = (function(){
+  var MV = window.MOVES;
+
+  var GOALS = [
+    { k:'handstand', name:'Handstand', icon:'🤸', blurb:'Balance skill. Push strength plus wrist and shoulder work.' },
+    { k:'frontlever', name:'Front lever', icon:'🪜', blurb:'Straight-arm pulling skill. Needs back, lats and hollow body.' },
+    { k:'muscleup', name:'Muscle-up', icon:'💪', blurb:'Explosive pull into a dip. Needs strong pull plus dip and the transition.' },
+    { k:'muscle', name:'Build muscle', icon:'🏋️', blurb:'Add size with volume and a small calorie surplus.' },
+    { k:'cut', name:'Lose fat', icon:'🔥', blurb:'Keep strength while dropping fat with circuits and a deficit.' },
+    { k:'fitness', name:'General fitness', icon:'🌿', blurb:'Balanced full body training, no skill required.' }
+  ];
+
+  function clamp(n,a,b){ return Math.max(a, Math.min(b, n)); }
+  function band(v, a, b, c){ return v<=a?1 : v<=b?2 : v<=c?3 : 4; }
+
+  function levelsFrom(a){
+    var L = {};
+    L.pull = band(+a.pullups||0, 2, 5, 11);
+    L.push = band(+a.pushups||0, 10, 20, 34);
+    L.dip  = band(+a.dips||0, 3, 8, 15);
+    L.hs   = a.handstand==='yes'?4 : a.handstand==='assisted'?3 : 1;
+    L.fl   = a.frontlever==='yes'?4 : a.frontlever==='assisted'?3 : 1;
+    L.mu   = clamp(Math.min(L.pull, L.dip) - 1, 1, 4);
+    L.legs = clamp(Math.round((L.pull + L.push)/2) - 1, 1, 4);
+    L.core = clamp(L.pull - 1, 1, 4);
+    L.pull2 = L.pull; L.hinge = L.legs; L.hang = L.pull; L.side = L.core; L.ohp = L.push;
+    return L;
+  }
+
+  function readiness(L){
+    return {
+      handstand: (L.hs-1)/3 * 0.85 + (L.push-1)/3 * 0.15,
+      frontlever: (L.pull-1)/3 * 0.6 + (L.fl-1)/3 * 0.4,
+      muscleup: (L.pull-1)/3 * 0.45 + (L.dip-1)/3 * 0.45 + (L.mu-1)/3 * 0.1
+    };
+  }
+
+  function bmi(a){ var h=(+a.height||0)/100; return h? (+a.weight)/(h*h) : 0; }
+
+  function recommendGoal(a, L){
+    var r = readiness(L), best = 'handstand', score = -1;
+    for (var k in r){ if (r[k] > score){ score = r[k]; best = k; } }
+    if (score >= 0.5) return { goal:best, why:'You are closest to '+best+' of the three skills, so it is the fastest win.' };
+    if (bmi(a) && bmi(a) < 21) return { goal:'muscle', why:'Your BMI is '+bmi(a).toFixed(1)+', so adding muscle is the best base for every skill later.' };
+    return { goal:'fitness', why:'No skill is close yet, so balanced full body training builds the base first.' };
+  }
+
+  function calories(a, L){
+    var w=+a.weight||70, h=+a.height||170, age=+a.age||25, days=+a.days||3;
+    var bmr = 10*w + 6.25*h - 5*age + 5;
+    var act = days<=3 ? 1.375 : days<=5 ? 1.55 : 1.725;
+    var tdee = Math.round(bmr*act);
+    var goal = a.goal==='suggest' ? (a.suggested||'fitness') : a.goal;
+    var adj = goal==='muscle' ? 350 : goal==='cut' ? -450 : (bmi(a) && bmi(a)<19 ? 200 : 0);
+    var kcal = Math.round((tdee+adj)/10)*10;
+    var pPerKg = goal==='cut' ? 2.2 : goal==='muscle' ? 2.0 : 1.8;
+    var protein = Math.round(w*pPerKg);
+    var fat = Math.round(w*0.8);
+    var carbs = Math.max(80, Math.round((kcal - protein*4 - fat*9)/4));
+    return { bmr:Math.round(bmr), tdee:tdee, kcal:kcal, protein:protein, fat:fat, carbs:carbs,
+             training:kcal, rest:Math.round((kcal-200)/10)*10, goal:goal, days:days };
+  }
+
+  /* ---- day templates: slots are movement keys, 'skill' marks the skill block ---- */
+  var SPLITS = {
+    3:[ {t:'Full body A', ic:'🏋️', s:['skill','pull','push','legs','core']},
+        {t:'Full body B', ic:'🤸', s:['skill','dip','pull2','legs','side']},
+        {t:'Full body C', ic:'🔥', s:['skill','ohp','pull','hinge','core']} ],
+    4:[ {t:'Upper push', ic:'🤸', s:['skill','dip','ohp','push','core']},
+        {t:'Lower body', ic:'🦵', s:['legs','hinge','side','core']},
+        {t:'Upper pull', ic:'💪', s:['skill','pull','pull2','hang','core']},
+        {t:'Full body', ic:'🔥', s:['pull','push','legs','core']} ],
+    5:[ {t:'Push', ic:'🤸', s:['skill','dip','ohp','push','core']},
+        {t:'Pull', ic:'💪', s:['skill','pull','pull2','hang','core']},
+        {t:'Legs and core', ic:'🦵', s:['legs','hinge','side','core']},
+        {t:'Skills', ic:'🎯', s:['skill','skill2','core','hang']},
+        {t:'Full body', ic:'🔥', s:['pull','dip','legs','core']} ],
+    6:[ {t:'Push', ic:'🤸', s:['skill','dip','ohp','push','core']},
+        {t:'Pull', ic:'💪', s:['skill','pull','pull2','hang','core']},
+        {t:'Legs', ic:'🦵', s:['legs','hinge','side','core']},
+        {t:'Skills', ic:'🎯', s:['skill','skill2','core']},
+        {t:'Full body', ic:'🔥', s:['pull','dip','legs','core']},
+        {t:'Conditioning', ic:'⚡', s:['pull','push','legs','core']} ]
+  };
+  var WEEK = {
+    3:['rest1','d1','rest1','d2','rest1','d3','rest1'],
+    4:['d1','rest1','d2','rest1','d3','rest1','d4'],
+    5:['d1','d2','rest1','d3','d4','d5','rest1'],
+    6:['d1','d2','d3','d4','d5','d6','rest1']
+  };
+
+  function goalSkill(goal, L){
+    if (goal==='handstand') return { a:'hs', b:'fl' };
+    if (goal==='frontlever') return { a:'fl', b:'hs' };
+    if (goal==='muscleup') return { a:'mu', b:'hs' };
+    if (goal==='fitness') return { a:'hs', b:'fl' };
+    return null;
+  }
+  function levelOf(L, key, override){ return clamp((override && override[key]) || L[key] || 1, 1, 4); }
+
+  function moveFor(key, L, override){
+    var mv = MV[key]; if (!mv) return null;
+    var li = levelOf(L, key, override) - 1;
+    var lv = mv.ladder[li] || mv.ladder[0];
+    return { key:key, lv:lv, li:li, skill:!!mv.skill };
+  }
+
+  function buildPlan(a){
+    var L = levelsFrom(a);
+    var goal = a.goal==='suggest' ? (a.suggested||recommendGoal(a,L).goal) : a.goal;
+    var days = clamp(+a.days||3, 3, 6);
+    var ov = a.levels || {};
+    var gs = goalSkill(goal, L);
+    var hipert = goal==='muscle', cut = goal==='cut';
+    var split = SPLITS[days], out = [], prog = {};
+
+    split.forEach(function(tpl, di){
+      var dk = 'd'+(di+1), ex = [];
+      tpl.s.forEach(function(slot){
+        var key = slot;
+        if (slot==='skill'){ if (!gs) key = di%2? 'pull' : 'push'; else key = gs.a; }
+        if (slot==='skill2'){ key = gs ? gs.b : 'core'; }
+        var m = moveFor(key, L, ov); if (!m) return;
+        var lv = m.lv, u, min, max, start, sets = lv.sets || 3, rest = lv.rest || 90;
+        if (m.skill){ u='skill'; sets = lv.sets || 5; rest = lv.rest || 120; }
+        else if (lv.hold){ u='sec'; min = lv.hold; max = lv.hold + (lv.hold>=30?10:5); start = lv.hold; }
+        else { u='reps'; min = lv.min; max = lv.max; start = lv.min; }
+        if (hipert && u!=='skill'){ sets = Math.min(5, sets+1); rest = Math.max(60, rest-15); }
+        if (cut){ rest = Math.min(rest, 60); }
+        var detail;
+        if (u==='skill') detail = sets+' attempts · hold the level you own · rest '+Math.round(rest/60)+' min';
+        else if (u==='sec') detail = sets+' sets × '+start+'–'+max+' sec · rest '+rest+'s';
+        else if (lv.w) detail = sets+' sets × '+min+'–'+max+' reps · +'+lv.w+' kg · rest '+Math.round(rest/60)+' min';
+        else detail = sets+' sets × '+min+'–'+max+' reps · rest '+rest+'s';
+        var name = lv.n;
+        ex.push([name, detail, sets, lv.img]);
+        var pk = dk+'#'+name;
+        var meta = { u:u, rest:rest };
+        if (u==='skill'){ meta.moveKey = key; }
+        else { meta.min = min; meta.max = max; meta.start = start; if (lv.w){ meta.w = lv.w; meta.ws = lv.ws || 2.5; } }
+        meta.mv = key;
+        prog[pk] = meta;
+      });
+      out.push({ key:dk, tag:'Day '+(di+1), title:tpl.t, icon:tpl.ic, ex:ex });
+    });
+
+    var map = {};
+    var wk = WEEK[days];
+    for (var i=0;i<7;i++){ map[i] = wk[i]==='rest1' ? 'rest1' : wk[i]; }
+    out.push({ key:'rest1', tag:'Rest', title:'Rest day', icon:'😴', rest:true,
+      note:'Full rest. A 20–30 minute walk or light stretching is enough. If you missed a training day, run it today instead.' });
+
+    return { days:out, prog:prog, map:map, levels:L, goal:goal, kcal:calories(a, L) };
+  }
+
+  return { GOALS:GOALS, levelsFrom:levelsFrom, recommendGoal:recommendGoal, buildPlan:buildPlan,
+           calories:calories, readiness:readiness, bmi:bmi };
+})();
