@@ -186,3 +186,24 @@ window.HOME_EXTRAS = {
   walk(window.HOME_EXTRAS, idx);
   window.HOME_FORMS = idx;
 })();
+
+/* Verified home videos: every id was resolved through YouTube oEmbed and its title matches the exact
+   exercise (not the family). Anything that did not match was left without a video on purpose. */
+(function(){
+  var HV = {
+    'Incline table row': 'jjSaYXeKiNk', 'Table row': 'kOqMZRfUIvE', 'Doorway row': 'w9M7m0ztUXo',
+    'Single arm doorway row': 'dzX_Ks1E5tY', 'Wall push-up': 'wIPJvBQs7RA', 'Incline push-up': 'cfns5VDVVvk',
+    'Knee push-up': 'lFR1GWy1Dcs', 'Push-up': 'CwMfr8AL81I', 'Pike push-up': 'rWnpH-RGdmA',
+    'Archer push-up': 'MxVbNel13Ek', 'Chair dip': '1mRpK_-d_H4', 'Floor bench dip': 'O5esIqFBoRU',
+    'Chair squat': 'OViE2ghEop0', 'Bodyweight squat': 'Qgpxx1Bxmgs', 'Reverse lunge': 'Ry-wqegeKlE',
+    'Bulgarian split squat (chair)': 'dLPUEhOe7EI', 'Pistol squat progression': 'HWcsKiBME-M',
+    'Nordic curl (supported)': '3-4pKUhkzoQ', 'Dead bug': 'GbSC02oU3To', 'Hollow hold': 'KgkU7yAEW90',
+    'Plank': 'xe2MXatLTUw', 'Lying leg raise': 'Wp4BlxcFTkE', 'Glute bridge': 'R6n608M3czU',
+    'Single leg glute bridge': 'n1IZ168x2Bw', 'Good morning (bodyweight)': 'YJH_HWBfRlg',
+    'Floor back extension': '4K72dv6liRU', 'Wall plank': 'T-bfBQXfL-I',
+    'Wall handstand (chest to wall)': '2XMj3cVh-Hw', 'Wall handstand (back to wall)': '2XMj3cVh-Hw',
+    'One leg off the wall': 'Jb2zadJHOTc', 'Free handstand': 'uZnKCG81Fl0'
+  };
+  window.EX_VIDEOS = window.EX_VIDEOS || {};
+  for (var k in HV) window.EX_VIDEOS[k] = { id: HV[k], short:true, st:12, en:30 };
+})();

@@ -162,7 +162,7 @@ window.MOVES = {
     'Dip': { id:'CrbIq-T-h8I', short:true, st:12, en:30 },
     'Pike push-up (short range)': { id:'rWnpH-RGdmA', short:true, st:12, en:30 },
     'Pike push-up': { id:'rWnpH-RGdmA', short:true, st:12, en:30 },
-    'Wall plank': { id:'2XMj3cVh-Hw', short:true, st:12, en:30 },
+    'Wall plank': { id:'T-bfBQXfL-I', short:true, st:12, en:30 },
     'Wall handstand (chest to wall)': { id:'2XMj3cVh-Hw', short:true, st:12, en:30 },
     'Advanced tuck': { id:'btoE-hEh8yg', short:true, st:20, en:35 },
     'One leg front lever': { id:'btoE-hEh8yg', short:true, st:20, en:35 },
@@ -186,8 +186,8 @@ window.MOVES = {
     'Single leg RDL': { id:'8fvoRbInHg4', short:true, st:12, en:30 },
     'Single leg RDL + weight': { id:'8fvoRbInHg4', short:true, st:12, en:30 },
     'Dead hang': { id:'dOCQjaasbGs', short:true, st:12, en:30 },
-    'Knee side plank': { id:'MNceavE3AdA', short:true, st:12, en:30 },
-    'Side plank': { id:'MNceavE3AdA', short:true, st:12, en:30 }
+    'Knee side plank': { id:'N_s9em1xTqU', short:true, st:12, en:30 },
+    'Side plank': { id:'N_s9em1xTqU', short:true, st:12, en:30 }
   };
   var C = {
     'Assisted pull-up': { src:'clips/pullup.mp4', from:'https://mixkit.co/free-stock-video/pull-up/', label:'Mixkit' },
