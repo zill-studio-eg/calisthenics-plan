@@ -139,6 +139,8 @@ function formKeyOf(name){ return (window.FORM_BY_NAME||{})[name] || null; }
 function formOf(name){
   var lv = window.FORMS_BY_LEVEL ? window.FORMS_BY_LEVEL[name] : null;
   if(lv) return lv;
+  var hf = window.HOME_FORMS ? window.HOME_FORMS[name] : null;
+  if(hf) return hf;
   var k = formKeyOf(name);
   if(!k) return null;
   if((window.NO_FAMILY_FORM||[]).indexOf(name) >= 0) return null;
@@ -168,7 +170,7 @@ function openForm(name){
 }
 
 /* ---------- assessment ---------- */
-var AW_STEPS = 9;
+var AW_STEPS = 10;
 function awStart(fresh){
   state.aw = { step:0, ans: fresh ? {} : Object.assign({}, (state.assess&&state.assess.ans)||{}) };
   if(!state.aw.ans.weight) state.aw.ans = { weight:69, height:175, age:28 };
@@ -231,6 +233,16 @@ function awView(){
     body = '<div class="card"><h3>Front lever</h3><p class="muted">Can you hold a front lever, even tucked?</p>'+
       pick3('frontlever', a.frontlever, ['no','assisted','yes'], ['Not yet','Tuck or band only','Yes, full lever'])+'</div>';
   } else if(st===7){
+    var eq = a.equip || ['nothing'];
+    var opts = [['nothing','Nothing — bodyweight only'],['bar','Pull-up bar'],['bands','Resistance bands'],
+                ['rings','Rings'],['dumbbells','Dumbbells'],['gym','Full gym']];
+    body = '<div class="card"><h3>What do you have?</h3><p class="muted">Pick everything you can train with. The plan swaps any exercise you cannot do for a bodyweight version.</p>'+
+      '<div class="awopts">'+opts.map(function(o){
+        var on = eq.indexOf(o[0])>=0;
+        return '<button type="button" class="awopt'+(on?' on':'')+'" data-awequip="'+o[0]+'">'+o[1]+'</button>';
+      }).join('')+'</div>'+
+      '<p class="muted">Picking “Nothing” gives you a full plan with only the floor, a wall and a chair.</p></div>';
+  } else if(st===8){
     body = '<div class="card"><h3>Training days per week</h3><p class="muted">Days you can actually train, not the ideal number.</p>'+
       '<div class="awopts">'+[3,4,5,6].map(function(n){
         return '<button type="button" class="awopt'+(a.days===n?' on':'')+'" data-awdays="'+n+'">'+n+' days</button>';
@@ -245,7 +257,8 @@ function awView(){
         '<b>🤔 Not sure — suggest one</b><small>We pick the goal your current numbers are closest to.</small></button></div></div>';
   }
   var canNext = st===0 ? (a.weight&&a.height&&a.age) : (st>=1 && st<=3) ? true
-              : st===4 ? !!a.hang : st===5 ? !!a.handstand : st===6 ? !!a.frontlever : st===7 ? !!a.days : !!a.goal;
+              : st===4 ? !!a.hang : st===5 ? !!a.handstand : st===6 ? !!a.frontlever
+              : st===7 ? (a.equip && a.equip.length) : st===8 ? !!a.days : !!a.goal;
   var last = st===AW_STEPS-1;
   var nav = '<div class="card tight"><div class="row">'+
     (st>0? '<button type="button" class="btn ghost" data-aw-back="1">Back</button>':'')+
@@ -270,15 +283,21 @@ function viewPlan(){
   if(A.chosen==='suggest') html += '<div class="note"><b>Suggested for you:</b> '+esc(goalName(A.goal))+'. '+esc(A.why||'')+'</div>';
   html += '<div class="kcal3"><div><b>'+K.training+'</b><span>kcal training day</span></div>'+
     '<div><b>'+K.rest+'</b><span>kcal rest day</span></div><div><b>'+K.protein+' g</b><span>protein</span></div></div>'+
+    '<p class="muted">'+(PLAN.home? 'Equipment: bodyweight only — every exercise is swapped for a home version.' : 'Equipment: '+((A.ans.equip||['nothing']).join(', ')))+'</p>'+
     '<p class="muted">Maintenance ≈ '+K.tdee+' kcal · '+K.days+' training days a week · carbs '+K.carbs+' g · fat '+K.fat+' g.</p>'+
     '<div class="row" style="margin-top:10px"><button type="button" class="btn ghost" data-aw-start="1">Redo assessment</button>'+
     '<button type="button" class="btn ghost" data-goal="1">Change goal</button></div>'+
     (age>=30? '<div class="warnbox">Monthly check-in: your last assessment was '+age+' days ago. Redo it so the plan matches your new numbers.</div>':'')+
     '</div>';
   html += '<div class="card"><h3>Starting levels</h3><div class="lvlist">';
-  ['pull','push','dip','ohp','hs','fl','mu','legs','core'].forEach(function(k){
-    var lv = (state.levels[k]||L[k]||1);
-    html += '<div class="lvrow"><span>'+esc(MOVES[k].label)+'</span><b class="lvb">'+LVL[lv]+'</b></div>';
+  var lvKeys = PLAN.home ? ['hpull','hpush','hdip','hlegs','hcore','hhinge','hskill']
+                         : ['pull','push','dip','ohp','hs','fl','mu','legs','core'];
+  var lvLib = PLAN.home ? (window.HOME_MOVES||{}) : MOVES;
+  var lvMap = PLAN.home ? {hpull:'pull',hpush:'push',hdip:'dip',hlegs:'legs',hcore:'core',hhinge:'hinge',hskill:'hs'} : null;
+  lvKeys.forEach(function(k){
+    var base = lvMap ? lvMap[k] : k;
+    var lv = Math.min((state.levels[base]||L[base]||1), (lvLib[k]?lvLib[k].ladder.length:4));
+    html += '<div class="lvrow"><span>'+esc(lvLib[k]?lvLib[k].label:k)+'</span><b class="lvb">'+LVL[lv]+'</b></div>';
   });
   html += '</div><p class="muted">Levels move up by themselves when you hit the top of the rep range three sessions in a row.</p></div>';
   html += '<div class="card"><h3>Weekly split</h3><div class="spl">'+days.map(function(d){
@@ -487,13 +506,17 @@ setInterval(function(){ if(state.timer) paintTimer(); if(state.sess && state.ses
 /* ---------- ladders ---------- */
 function viewLadders(){
   var A = state.assess;
+  var homeMode = !!(PLAN && PLAN.home);
   var html = '<div class="card"><h2>Skill and strength ladders</h2><p class="muted">Every movement has four levels: very beginner, beginner, intermediate, advanced. You move up when you own the level, not before.</p>'+
     '<div class="note"><b>How to use it:</b> put skills first in the session while fresh, 10 minutes per skill, never to failure, 90 seconds to 2 minutes between attempts.</div></div>';
-  var order = ['hs','fl','mu','pull','push','dip','ohp','legs','core','pull2','hinge','hang','side'];
+  var order = homeMode ? ['hskill','hpull','hpush','hdip','hlegs','hcore','hhinge']
+                       : ['hs','fl','mu','pull','push','dip','ohp','legs','core','pull2','hinge','hang','side'];
+  var LIB = homeMode ? (window.HOME_MOVES||{}) : MOVES;
   order.forEach(function(k){
-    var mv = MOVES[k]; if(!mv) return;
+    var mv = LIB[k]; if(!mv) return;
     var cur = (state.levels[k]!==undefined) ? state.levels[k] : ((A && A.levels[k]) || 1);
-    html += '<details class="acc"'+(k==='hs'?' open':'')+'><summary><span>'+esc(mv.label)+'</span><span class="badge">'+LVL[cur]+'</span></summary><div class="body">';
+    cur = Math.min(cur, mv.ladder.length);
+    html += '<details class="acc"'+((k==='hs'||k==='hskill')?' open':'')+'><summary><span>'+esc(mv.label)+'</span><span class="badge">'+LVL[cur]+'</span></summary><div class="body">';
     mv.ladder.forEach(function(lv,i){
       var n = i+1, isCur = n===cur;
       html += '<div class="stage'+(isCur?' cur':'')+'"><img src="'+lv.img+'" alt="'+esc(lv.n)+'" data-img="'+lv.img+'">'+
@@ -761,7 +784,7 @@ app.addEventListener('click', function(ev){
   if(t.hasAttribute('data-aw-start')){ awStart(true); }
   else if(t.hasAttribute('data-aw-skip')){
     state.aw = { step:AW_STEPS-1, ans:{ weight:69, height:175, age:28, pullups:9, pushups:40, dips:30,
-      handstand:'no', frontlever:'no', hang:'0', days:5, goal:'muscle' } };
+      handstand:'no', frontlever:'no', hang:'15to30', days:5, goal:'muscle', equip:['bar'] } };
     awFinish();
   }
   else if(t.hasAttribute('data-aw-next')){
@@ -771,6 +794,16 @@ app.addEventListener('click', function(ev){
   else if(t.hasAttribute('data-aw-cancel')){ state.aw=null; save(); render(); }
   else if(t.hasAttribute('data-awpick')){
     var pk = t.getAttribute('data-awpick').split(':'); awSet(pk[0], pk[1]); render();
+  }
+  else if(t.hasAttribute('data-awequip')){
+    var v = t.getAttribute('data-awequip'), cur = state.aw.ans.equip || ['nothing'];
+    if (v==='nothing'){ cur = ['nothing']; }
+    else {
+      cur = cur.filter(function(x){ return x!=='nothing'; });
+      if (cur.indexOf(v) >= 0) cur = cur.filter(function(x){ return x!==v; }); else cur.push(v);
+      if (!cur.length) cur = ['nothing'];
+    }
+    state.aw.ans.equip = cur; save(); render();
   }
   else if(t.hasAttribute('data-awdays')){ awSet('days', +t.getAttribute('data-awdays')); render(); }
   else if(t.hasAttribute('data-awgoal')){ awSet('goal', t.getAttribute('data-awgoal')); render(); }

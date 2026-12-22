@@ -116,11 +116,22 @@ window.PLAN_CALC = (function(){
   }
   function levelOf(L, key, override){ var mv=MV[key]; var max=mv? mv.ladder.length : 5; return clamp((override && override[key]) || L[key] || 1, 1, max); }
 
-  function moveFor(key, L, override){
-    var mv = MV[key]; if (!mv) return null;
-    var li = levelOf(L, key, override) - 1;
+  /* Which library a plan draws from. Without a bar everything comes from the home library. */
+  var HOME_MAP = { pull:'hpull', push:'hpush', dip:'hdip', ohp:'hpush', hs:'hskill', fl:'hskill',
+                   mu:'hskill', legs:'hlegs', core:'hcore', pull2:'hcore', hinge:'hhinge', hang:'hcore', side:'hcore' };
+  function libFor(equip){
+    var e = equip || [];
+    var hasBar = e.indexOf('bar') >= 0 || e.indexOf('gym') >= 0 || e.indexOf('rings') >= 0;
+    return hasBar ? { lib:MV, map:null } : { lib:window.HOME_MOVES, map:HOME_MAP };
+  }
+  function moveFor(key, L, override, set){
+    var lib = set.lib, realKey = set.map ? (set.map[key] || key) : key;
+    var mv = lib[realKey]; if (!mv) { mv = MV[key]; realKey = key; }
+    if (!mv) return null;
+    var want = levelOf(L, key, override);
+    var li = clamp(want, 1, mv.ladder.length) - 1;
     var lv = mv.ladder[li] || mv.ladder[0];
-    return { key:key, lv:lv, li:li, skill:!!mv.skill };
+    return { key:realKey, lv:lv, li:li, skill:!!mv.skill, label:mv.label };
   }
 
   function buildPlan(a){
@@ -129,16 +140,30 @@ window.PLAN_CALC = (function(){
     var days = clamp(+a.days||3, 3, 6);
     var ov = a.levels || {};
     var gs = goalSkill(goal, L);
+    if (homeOnly && gs && (gs.a==='fl' || gs.a==='mu' || gs.b==='fl')) gs = { a:'hs', b:'hs' };
     var hipert = goal==='muscle', cut = goal==='cut';
     var split = SPLITS[days], out = [], prog = {};
+    var set = libFor(a.equip);
+    var homeOnly = !!set.map;
 
     split.forEach(function(tpl, di){
-      var dk = 'd'+(di+1), ex = [];
+      var dk = 'd'+(di+1), ex = [], used = {};
       tpl.s.forEach(function(slot){
         var key = slot;
         if (slot==='skill'){ if (!gs) key = di%2? 'pull' : 'push'; else key = gs.a; }
         if (slot==='skill2'){ key = gs ? gs.b : 'core'; }
-        var m = moveFor(key, L, ov); if (!m) return;
+        var m = moveFor(key, L, ov, set); if (!m) return;
+        /* two slots can land on the same home ladder; bump to the next level instead of repeating */
+        var guard = 0;
+        while (used[m.lv.n] && guard < 6){
+          var nx = m.li + 1 + guard;
+          var lad = (set.lib[m.key] && set.lib[m.key].ladder) || [];
+          if (nx >= lad.length){ m = null; break; }
+          m = { key:m.key, lv:lad[nx], li:nx, skill:m.skill, label:m.label };
+          guard++;
+        }
+        if (!m) return;
+        used[m.lv.n] = true;
         var lv = m.lv, u, min, max, start, sets = lv.sets || 3, rest = lv.rest || 90;
         if (m.skill){ u='skill'; sets = lv.sets || 5; rest = lv.rest || 120; }
         else if (lv.hold){ u='sec'; min = lv.hold; max = lv.hold + (lv.hold>=30?10:5); start = lv.hold; }
@@ -168,7 +193,8 @@ window.PLAN_CALC = (function(){
     out.push({ key:'rest1', tag:'Rest', title:'Rest day', icon:'😴', rest:true,
       note:'Full rest. A 20–30 minute walk or light stretching is enough. If you missed a training day, run it today instead.' });
 
-    return { days:out, prog:prog, map:map, levels:L, goal:goal, kcal:calories(a, L) };
+    return { days:out, prog:prog, map:map, levels:L, goal:goal, kcal:calories(a, L),
+             home:homeOnly, equip:(a.equip||[]).slice() };
   }
 
   return { GOALS:GOALS, levelsFrom:levelsFrom, recommendGoal:recommendGoal, buildPlan:buildPlan,
