@@ -1,10 +1,11 @@
-/* AB Thenics service worker — offline shell, no network data, no analytics */
-var CACHE = 'abthenics-v1';
-var FILES = ['./', './index.html', './app.css', './app.js', './plan.js', './data-exercises.js', './data-food.js',
-  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+/* AB Thenics service worker — offline shell. No analytics, no external requests handled here. */
+var CACHE = 'abthenics-v4';
+var SHELL = ['./', './index.html', './app.css', './app.js', './plan.js', './data-exercises.js',
+  './data-home.js', './data-form.js', './data-form-levels.js', './data-food.js', './manifest.webmanifest',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
   './clips/pullup.mp4', './clips/pushup.mp4', './clips/squat.mp4', './clips/handstand.mp4'];
 self.addEventListener('install', function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES).catch(function(){}); }).then(function(){ return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL).catch(function(){}); }).then(function(){ return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(ks){
@@ -12,13 +13,25 @@ self.addEventListener('activate', function(e){
   }).then(function(){ return self.clients.claim(); }));
 });
 self.addEventListener('fetch', function(e){
-  var u = new URL(e.request.url);
-  if (u.origin !== location.origin) return;            // never touch YouTube or anything external
-  e.respondWith(caches.match(e.request).then(function(r){
-    return r || fetch(e.request).then(function(res){
+  var req = e.request, u = new URL(req.url);
+  if (u.origin !== location.origin) return;                    // never touch YouTube or anything external
+  var isCode = /\.(js|css|webmanifest)$/.test(u.pathname) || req.mode === 'navigate' || u.pathname === '/';
+  if (isCode){
+    // network first so an update is picked up on the next open, cache as the offline fallback
+    e.respondWith(fetch(req).then(function(res){
       var copy = res.clone();
-      caches.open(CACHE).then(function(c){ c.put(e.request, copy); }).catch(function(){});
+      caches.open(CACHE).then(function(c){ c.put(req, copy); }).catch(function(){});
       return res;
-    }).catch(function(){ return caches.match('./index.html'); });
+    }).catch(function(){
+      return caches.match(req).then(function(r){ return r || caches.match('./index.html'); });
+    }));
+    return;
+  }
+  e.respondWith(caches.match(req).then(function(r){
+    return r || fetch(req).then(function(res){
+      var copy = res.clone();
+      caches.open(CACHE).then(function(c){ c.put(req, copy); }).catch(function(){});
+      return res;
+    });
   }));
 });
