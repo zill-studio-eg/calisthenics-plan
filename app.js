@@ -168,9 +168,9 @@ function awView(){
     '<div class="progress"><i style="width:'+Math.round((st+1)/AW_STEPS*100)+'%"></i></div></div>';
   var body = '';
   function num(k, label, hint, min, max, step, unit){
-    return '<label class="f" for="aw_'+k+'">'+label+'</label>'+
+    return '<div class="awfield'+(k==='age'?' wide':'')+'"><label class="f" for="aw_'+k+'">'+label+'</label>'+
       '<input type="number" id="aw_'+k+'" inputmode="decimal" min="'+min+'" max="'+max+'" step="'+step+'" value="'+(a[k]!==undefined?a[k]:'')+'" data-awk="'+k+'">'+
-      (hint? '<p class="muted" style="margin-top:4px">'+hint+'</p>':'');
+      (hint? '<p class="muted" style="margin-top:4px">'+hint+'</p>':'')+'</div>';
   }
   if(st===0){
     body = '<div class="card"><h3>Your body</h3>'+
@@ -695,7 +695,7 @@ function viewSession(){
 
 /* ---------- welcome ---------- */
 function viewWelcome(){
-  return '<div class="card"><h2>Calisthenics</h2><p class="muted">A seven-step assessment builds your plan: level, goal, weekly split, sets and reps, and calories. Everything stays on the phone.</p>'+
+  return '<div class="card"><h2>AB Thenics</h2><p class="muted">A short assessment builds your plan: level, goal, weekly split, sets and reps, and calories. Everything stays on the phone.</p>'+
     '<button type="button" class="btn primary big" data-aw-start="1">Start assessment</button>'+
     '<button type="button" class="btn ghost" data-aw-skip="1" style="margin-top:8px">Skip — use my last known numbers</button></div>';
 }
