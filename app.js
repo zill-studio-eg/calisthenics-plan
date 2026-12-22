@@ -5,7 +5,7 @@ var F = window.PLAN_FOOD, CALC = window.PLAN_CALC, MOVES = window.MOVES;
 var WD = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 var MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var KEY='calis1', APP_VER='v12';
-var LVL = ['','Very beginner','Beginner','Intermediate','Advanced'];
+var LVL = ['','Very beginner','Beginner','Beginner+','Novice','Intermediate','Advanced','Expert','Elite'];
 
 var state = {
   tab:'today', theme:'dark',
@@ -168,7 +168,7 @@ function openForm(name){
 }
 
 /* ---------- assessment ---------- */
-var AW_STEPS = 8;
+var AW_STEPS = 9;
 function awStart(fresh){
   state.aw = { step:0, ans: fresh ? {} : Object.assign({}, (state.assess&&state.assess.ans)||{}) };
   if(!state.aw.ans.weight) state.aw.ans = { weight:69, height:175, age:28 };
@@ -220,12 +220,17 @@ function awView(){
     body = '<div class="card"><h3>Max dips</h3><p class="muted">Parallel bars or rings, full depth, shoulders down.</p>'+
       num('dips','Reps','',0,100,1)+'</div>';
   } else if(st===4){
+    body = '<div class="card"><h3>Bar hang</h3><p class="muted">How long can you hang from the bar with both hands?</p>'+
+      '<div class="awopts">'+[['0','I cannot hang yet'],['lt5','Under 5 seconds'],['5to15','5 to 15 seconds'],['15to30','15 to 30 seconds'],['30plus','More than 30 seconds']].map(function(o){
+        return '<button type="button" class="awopt'+(a.hang===o[0]?' on':'')+'" data-awpick="hang:'+o[0]+'">'+o[1]+'</button>';
+      }).join('')+'</div><p class="muted">This decides where you start on the pulling ladder.</p></div>';
+  } else if(st===5){
     body = '<div class="card"><h3>Handstand</h3><p class="muted">Can you hold a free handstand, away from the wall?</p>'+
       pick3('handstand', a.handstand, ['no','assisted','yes'], ['Not yet','With the wall / help','Yes, free standing'])+'</div>';
-  } else if(st===5){
+  } else if(st===6){
     body = '<div class="card"><h3>Front lever</h3><p class="muted">Can you hold a front lever, even tucked?</p>'+
       pick3('frontlever', a.frontlever, ['no','assisted','yes'], ['Not yet','Tuck or band only','Yes, full lever'])+'</div>';
-  } else if(st===6){
+  } else if(st===7){
     body = '<div class="card"><h3>Training days per week</h3><p class="muted">Days you can actually train, not the ideal number.</p>'+
       '<div class="awopts">'+[3,4,5,6].map(function(n){
         return '<button type="button" class="awopt'+(a.days===n?' on':'')+'" data-awdays="'+n+'">'+n+' days</button>';
@@ -239,8 +244,8 @@ function awView(){
       '<button type="button" class="awgoal'+(a.goal==='suggest'?' on':'')+'" data-awgoal="suggest">'+
         '<b>🤔 Not sure — suggest one</b><small>We pick the goal your current numbers are closest to.</small></button></div></div>';
   }
-  var canNext = st===0 ? (a.weight&&a.height&&a.age) : st===1||st===2||st===3 ? true
-              : st===4 ? !!a.handstand : st===5 ? !!a.frontlever : st===6 ? !!a.days : !!a.goal;
+  var canNext = st===0 ? (a.weight&&a.height&&a.age) : (st>=1 && st<=3) ? true
+              : st===4 ? !!a.hang : st===5 ? !!a.handstand : st===6 ? !!a.frontlever : st===7 ? !!a.days : !!a.goal;
   var last = st===AW_STEPS-1;
   var nav = '<div class="card tight"><div class="row">'+
     (st>0? '<button type="button" class="btn ghost" data-aw-back="1">Back</button>':'')+
@@ -377,7 +382,7 @@ function advance(dateKey, dayKey, ex, i, rec){
 function levelUp(mvKey){
   var mv = MOVES[mvKey]; if(!mv) return;
   var cur = state.levels[mvKey] || PLAN.levels[mvKey] || 1;
-  if(cur >= 4) return;
+  if(cur >= mv.ladder.length) return;
   state.levels[mvKey] = cur+1;
   state.ups = {};
   rebuildPlan();
@@ -756,7 +761,7 @@ app.addEventListener('click', function(ev){
   if(t.hasAttribute('data-aw-start')){ awStart(true); }
   else if(t.hasAttribute('data-aw-skip')){
     state.aw = { step:AW_STEPS-1, ans:{ weight:69, height:175, age:28, pullups:9, pushups:40, dips:30,
-      handstand:'no', frontlever:'no', days:5, goal:'muscle' } };
+      handstand:'no', frontlever:'no', hang:'0', days:5, goal:'muscle' } };
     awFinish();
   }
   else if(t.hasAttribute('data-aw-next')){

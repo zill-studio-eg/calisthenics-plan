@@ -12,19 +12,36 @@ window.PLAN_CALC = (function(){
   ];
 
   function clamp(n,a,b){ return Math.max(a, Math.min(b, n)); }
-  function band(v, a, b, c){ return v<=a?1 : v<=b?2 : v<=c?3 : 4; }
+  function band(v, a, b, c, d){ return v<=a?1 : v<=b?2 : v<=c?3 : v<=(d===undefined?c:d)?4 : 5; }
 
+  function pullFromHang(a){
+    var h = a.hang || '0';
+    if (h==='0') return 1;        // inverted row
+    if (h==='lt5') return 2;      // feet-supported hang
+    if (h==='5to15') return 3;    // dead hang
+    if (h==='15to30') return 4;   // scapular pull-up
+    return 5;                     // negative pull-up
+  }
+  function pullFromReps(n){
+    n = +n || 0;
+    if (n <= 0) return 1;
+    if (n <= 2) return 5;         // negatives
+    if (n <= 5) return 6;         // assisted
+    if (n <= 11) return 7;        // pull-up
+    return 8;                     // weighted
+  }
   function levelsFrom(a){
     var L = {};
-    L.pull = band(+a.pullups||0, 2, 5, 11);
-    L.push = band(+a.pushups||0, 10, 20, 34);
-    L.dip  = band(+a.dips||0, 3, 8, 15);
-    L.hs   = a.handstand==='yes'?4 : a.handstand==='assisted'?3 : 1;
-    L.fl   = a.frontlever==='yes'?4 : a.frontlever==='assisted'?3 : 1;
-    L.mu   = clamp(Math.min(L.pull, L.dip) - 1, 1, 4);
-    L.legs = clamp(Math.round((L.pull + L.push)/2) - 1, 1, 4);
-    L.core = clamp(L.pull - 1, 1, 4);
-    L.pull2 = L.pull; L.hinge = L.legs; L.hang = L.pull; L.side = L.core; L.ohp = L.push;
+    L.pull = Math.max(pullFromHang(a), pullFromReps(a.pullups));
+    L.push = band(+a.pushups||0, 5, 10, 20, 34);
+    L.dip  = band(+a.dips||0, 2, 5, 10, 15);
+    L.hs   = a.handstand==='yes'?5 : a.handstand==='assisted'?3 : 1;
+    L.fl   = a.frontlever==='yes'?5 : a.frontlever==='assisted'?3 : 1;
+    L.mu   = clamp(Math.min(L.pull-2, L.dip+1), 1, 5);
+    L.legs = clamp(Math.round((L.push + L.dip)/2), 1, 4);
+    L.core = clamp(Math.round(L.pull/2), 1, 4);
+    L.pull2 = clamp(Math.round(L.pull/2)+1, 1, 4); L.hinge = L.legs; L.side = L.core; L.ohp = L.push;
+    L.hang = clamp(L.pull-2, 1, 4);
     return L;
   }
 
@@ -97,7 +114,7 @@ window.PLAN_CALC = (function(){
     if (goal==='fitness') return { a:'hs', b:'fl' };
     return null;
   }
-  function levelOf(L, key, override){ return clamp((override && override[key]) || L[key] || 1, 1, 4); }
+  function levelOf(L, key, override){ var mv=MV[key]; var max=mv? mv.ladder.length : 5; return clamp((override && override[key]) || L[key] || 1, 1, max); }
 
   function moveFor(key, L, override){
     var mv = MV[key]; if (!mv) return null;
