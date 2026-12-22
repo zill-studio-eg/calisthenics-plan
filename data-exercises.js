@@ -134,19 +134,49 @@ window.MOVES = {
   ]}
 };
 
-/* Videos and silent loop clips are derived from the library, so a level can never lose its video. */
+/* Videos and silent clips are mapped explicitly, one entry per level, after checking each source:
+   every YouTube id was resolved through YouTube's oEmbed endpoint and its title/author matched the movement;
+   each built-in clip was opened frame by frame. A level with no matching source gets no video button. */
 (function(){
-  var V = {}, C = {};
-  var CLIP = { pull:'clips/pullup.mp4', push:'clips/pushup.mp4', legs:'clips/squat.mp4', hs:'clips/handstand.mp4' };
-  var SRC = { pull:'https://mixkit.co/free-stock-video/pull-up/', push:'https://mixkit.co/free-stock-video/push-up/',
-              legs:'https://www.pexels.com/video/8837221/', hs:'https://mixkit.co/free-stock-video/handstand/' };
-  for (var k in window.MOVES){
-    var mv = window.MOVES[k];
-    mv.ladder.forEach(function(lv){
-      V[lv.n] = { id: lv.v, short:true, st:12, en:30 };
-      if (CLIP[k] && !C[lv.n]) C[lv.n] = { src: CLIP[k], from: SRC[k], label: k==='legs'?'Pexels':'Mixkit' };
-    });
-  }
+  var V = {
+    'Assisted pull-up': { id:'SqU2cNjwWro', short:true, st:12, en:30 },
+    'Pull-up': { id:'K0DO_yqTYnc', short:true, st:12, en:30 },
+    'Weighted pull-up': { id:'WYfy2KWYO4w', short:true, st:12, en:30 },
+    'Push-up': { id:'CwMfr8AL81I', short:true, st:12, en:30 },
+    'Dip': { id:'CrbIq-T-h8I', short:true, st:12, en:30 },
+    'Pike push-up (short range)': { id:'rWnpH-RGdmA', short:true, st:12, en:30 },
+    'Pike push-up': { id:'rWnpH-RGdmA', short:true, st:12, en:30 },
+    'Wall plank': { id:'2XMj3cVh-Hw', short:true, st:12, en:30 },
+    'Wall handstand (chest to wall)': { id:'2XMj3cVh-Hw', short:true, st:12, en:30 },
+    'Free handstand': { id:'uZnKCG81Fl0', short:true, st:12, en:30 },
+    'Tuck hang': { id:'btoE-hEh8yg', short:true, st:20, en:35 },
+    'Tuck front lever': { id:'btoE-hEh8yg', short:true, st:20, en:35 },
+    'Advanced tuck / one leg': { id:'btoE-hEh8yg', short:true, st:20, en:35 },
+    'Full front lever': { id:'btoE-hEh8yg', short:true, st:20, en:35 },
+    'False grip + high pull': { id:'uASGBouLpes', short:true, st:12, en:30 },
+    'High pull + straight bar dip': { id:'uASGBouLpes', short:true, st:12, en:30 },
+    'Transition negatives': { id:'uASGBouLpes', short:true, st:12, en:30 },
+    'Muscle-up': { id:'uASGBouLpes', short:true, st:12, en:30 },
+    'Bodyweight squat': { id:'Qgpxx1Bxmgs', short:true, st:12, en:30 },
+    'Bulgarian split squat': { id:'dLPUEhOe7EI', short:true, st:12, en:30 },
+    'Hollow tuck hold': { id:'KgkU7yAEW90', short:true, st:12, en:30 },
+    'Hollow hold': { id:'KgkU7yAEW90', short:true, st:12, en:30 },
+    'Hanging leg raise / L-sit': { id:'04LtKnzi0ec', short:true, st:12, en:30 },
+    'Single leg RDL (assisted)': { id:'8fvoRbInHg4', short:true, st:12, en:30 },
+    'Single leg RDL': { id:'8fvoRbInHg4', short:true, st:12, en:30 },
+    'Single leg RDL + weight': { id:'8fvoRbInHg4', short:true, st:12, en:30 },
+    'Dead hang': { id:'dOCQjaasbGs', short:true, st:12, en:30 },
+    'Knee side plank': { id:'MNceavE3AdA', short:true, st:12, en:30 },
+    'Side plank': { id:'MNceavE3AdA', short:true, st:12, en:30 }
+  };
+  var C = {
+    'Assisted pull-up': { src:'clips/pullup.mp4', from:'https://mixkit.co/free-stock-video/pull-up/', label:'Mixkit' },
+    'Negative pull-up': { src:'clips/pullup.mp4', from:'https://mixkit.co/free-stock-video/pull-up/', label:'Mixkit' },
+    'Pull-up': { src:'clips/pullup.mp4', from:'https://mixkit.co/free-stock-video/pull-up/', label:'Mixkit' },
+    'Push-up': { src:'clips/pushup.mp4', from:'https://mixkit.co/free-stock-video/push-up/', label:'Mixkit' },
+    'Bodyweight squat': { src:'clips/squat.mp4', from:'https://www.pexels.com/video/8837221/', label:'Pexels', portrait:true },
+    'Free handstand': { src:'clips/handstand.mp4', from:'https://mixkit.co/free-stock-video/handstand/', label:'Mixkit' }
+  };
   window.EX_VIDEOS = V;
   window.EX_CLIPS = C;
 })();

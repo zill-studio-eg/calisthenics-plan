@@ -314,6 +314,12 @@ button[disabled]{opacity:.45}
 #splash .sptag{color:#98a3b3;font-size:13px}
 .brand::before{content:"💪";margin-inline-end:8px}
 
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.formbtn{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:9px 16px;min-height:42px;border-radius:999px;background:var(--card2);border:1px solid var(--line);color:var(--txt);font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
+.formbody{padding:2px 2px 4px;max-height:66vh;overflow:auto}
+.formbody h4{margin:12px 0 4px;font-size:15px}
+.formbody .kv{font-size:14.5px;margin:0 0 8px}
+
 </style>
 <script>
 (function(){
@@ -491,19 +497,49 @@ window.MOVES = {
   ]}
 };
 
-/* Videos and silent loop clips are derived from the library, so a level can never lose its video. */
+/* Videos and silent clips are mapped explicitly, one entry per level, after checking each source:
+   every YouTube id was resolved through YouTube's oEmbed endpoint and its title/author matched the movement;
+   each built-in clip was opened frame by frame. A level with no matching source gets no video button. */
 (function(){
-  var V = {}, C = {};
-  var CLIP = { pull:'clips/pullup.mp4', push:'clips/pushup.mp4', legs:'clips/squat.mp4', hs:'clips/handstand.mp4' };
-  var SRC = { pull:'https://mixkit.co/free-stock-video/pull-up/', push:'https://mixkit.co/free-stock-video/push-up/',
-              legs:'https://www.pexels.com/video/8837221/', hs:'https://mixkit.co/free-stock-video/handstand/' };
-  for (var k in window.MOVES){
-    var mv = window.MOVES[k];
-    mv.ladder.forEach(function(lv){
-      V[lv.n] = { id: lv.v, short:true, st:12, en:30 };
-      if (CLIP[k] && !C[lv.n]) C[lv.n] = { src: CLIP[k], from: SRC[k], label: k==='legs'?'Pexels':'Mixkit' };
-    });
-  }
+  var V = {
+    'Assisted pull-up': { id:'SqU2cNjwWro', short:true, st:12, en:30 },
+    'Pull-up': { id:'K0DO_yqTYnc', short:true, st:12, en:30 },
+    'Weighted pull-up': { id:'WYfy2KWYO4w', short:true, st:12, en:30 },
+    'Push-up': { id:'CwMfr8AL81I', short:true, st:12, en:30 },
+    'Dip': { id:'CrbIq-T-h8I', short:true, st:12, en:30 },
+    'Pike push-up (short range)': { id:'rWnpH-RGdmA', short:true, st:12, en:30 },
+    'Pike push-up': { id:'rWnpH-RGdmA', short:true, st:12, en:30 },
+    'Wall plank': { id:'2XMj3cVh-Hw', short:true, st:12, en:30 },
+    'Wall handstand (chest to wall)': { id:'2XMj3cVh-Hw', short:true, st:12, en:30 },
+    'Free handstand': { id:'uZnKCG81Fl0', short:true, st:12, en:30 },
+    'Tuck hang': { id:'btoE-hEh8yg', short:true, st:20, en:35 },
+    'Tuck front lever': { id:'btoE-hEh8yg', short:true, st:20, en:35 },
+    'Advanced tuck / one leg': { id:'btoE-hEh8yg', short:true, st:20, en:35 },
+    'Full front lever': { id:'btoE-hEh8yg', short:true, st:20, en:35 },
+    'False grip + high pull': { id:'uASGBouLpes', short:true, st:12, en:30 },
+    'High pull + straight bar dip': { id:'uASGBouLpes', short:true, st:12, en:30 },
+    'Transition negatives': { id:'uASGBouLpes', short:true, st:12, en:30 },
+    'Muscle-up': { id:'uASGBouLpes', short:true, st:12, en:30 },
+    'Bodyweight squat': { id:'Qgpxx1Bxmgs', short:true, st:12, en:30 },
+    'Bulgarian split squat': { id:'dLPUEhOe7EI', short:true, st:12, en:30 },
+    'Hollow tuck hold': { id:'KgkU7yAEW90', short:true, st:12, en:30 },
+    'Hollow hold': { id:'KgkU7yAEW90', short:true, st:12, en:30 },
+    'Hanging leg raise / L-sit': { id:'04LtKnzi0ec', short:true, st:12, en:30 },
+    'Single leg RDL (assisted)': { id:'8fvoRbInHg4', short:true, st:12, en:30 },
+    'Single leg RDL': { id:'8fvoRbInHg4', short:true, st:12, en:30 },
+    'Single leg RDL + weight': { id:'8fvoRbInHg4', short:true, st:12, en:30 },
+    'Dead hang': { id:'dOCQjaasbGs', short:true, st:12, en:30 },
+    'Knee side plank': { id:'MNceavE3AdA', short:true, st:12, en:30 },
+    'Side plank': { id:'MNceavE3AdA', short:true, st:12, en:30 }
+  };
+  var C = {
+    'Assisted pull-up': { src:'clips/pullup.mp4', from:'https://mixkit.co/free-stock-video/pull-up/', label:'Mixkit' },
+    'Negative pull-up': { src:'clips/pullup.mp4', from:'https://mixkit.co/free-stock-video/pull-up/', label:'Mixkit' },
+    'Pull-up': { src:'clips/pullup.mp4', from:'https://mixkit.co/free-stock-video/pull-up/', label:'Mixkit' },
+    'Push-up': { src:'clips/pushup.mp4', from:'https://mixkit.co/free-stock-video/push-up/', label:'Mixkit' },
+    'Bodyweight squat': { src:'clips/squat.mp4', from:'https://www.pexels.com/video/8837221/', label:'Pexels', portrait:true },
+    'Free handstand': { src:'clips/handstand.mp4', from:'https://mixkit.co/free-stock-video/handstand/', label:'Mixkit' }
+  };
   window.EX_VIDEOS = V;
   window.EX_CLIPS = C;
 })();
@@ -576,6 +612,99 @@ window.PLAN_FOOD.cooking = {
   kcal:150,
   note:'التوابل: ملعقة صغيرة كمون/بابريكا/كزبرة/فلفل أسود = 5–10 سعرة. الزيت هو اللي بيفرق: ملعقة كبيرة 120، صغيرة 40. زبادي 100 جم = 60.'
 };
+
+</script>
+<script>
+/* Form guidance per movement. Sources: ExRx.net exercise instructions where available,
+   otherwise the verified technique video named for each movement (title/author checked).
+   Wording is deliberately general: no invented angles or numbers. */
+window.FORMS = {
+  pull: { label:'Vertical pull', src:{n:'ExRx.net — Pull-up', u:'https://exrx.net/WeightExercises/LatissimusDorsi/BWPullup'},
+    setup:'Grip the bar slightly wider than shoulder width, thumbs around it, then hang with arms and shoulders fully extended.',
+    lower:'Lower the body under control until the arms are straight again — no dropping into the bottom.',
+    drive:'Pull the body up until the chin is above the bar, then repeat. Keep the ribs down instead of arching.',
+    mistakes:['Grip too wide cuts the range of motion.','Kipping or swinging the legs to get up.','Stopping halfway instead of a full hang at the bottom.'],
+    injury:'Sharp shoulder or elbow pain means stop and drop to an easier level; do not push through it.' },
+  push: { label:'Horizontal push', src:{n:'ExRx.net — Push-up', u:'https://exrx.net/WeightExercises/PectoralSternal/BWPushup'},
+    setup:'Lie face down, hands slightly wider than shoulders, feet on the floor, body raised straight by extending the arms.',
+    lower:'Keeping the body straight, lower to the floor by bending the arms — chest leads, hips do not sag.',
+    drive:'Push the body up until the arms are extended, then repeat.',
+    mistakes:['Hips sagging or hips lifting.','Elbows flared straight out to the sides.','Half reps that never reach the floor.'],
+    injury:'Wrist or shoulder discomfort: raise the hands onto a bench (incline) before adding volume.' },
+  dip: { label:'Vertical push', src:{n:'Video: “Learn the Perfect Dip” — SaturnoMovement', u:'https://www.youtube.com/watch?v=CrbIq-T-h8I'},
+    setup:'Support yourself on parallel bars with arms straight and shoulders pulled down away from the ears.',
+    lower:'Bend the elbows and lower until the upper arms are about level with the bars, keeping the body upright.',
+    drive:'Press back up to straight arms without shrugging the shoulders up.',
+    mistakes:['Going deeper than the shoulders can control.','Shoulders rising to the ears at the bottom.','Swinging the legs for momentum.'],
+    injury:'A pinching feeling at the front of the shoulder is the signal to reduce depth or switch to bench dips.' },
+  ohp: { label:'Overhead push', src:{n:'Video: “How to do Pike Push-Ups (Step by Step)” — The Bodyweight Process', u:'https://www.youtube.com/watch?v=rWnpH-RGdmA'},
+    setup:'From a push-up position, walk the feet in and lift the hips high so the body forms an inverted V.',
+    lower:'Bend the elbows to lower the head toward the floor in front of the hands.',
+    drive:'Press back up to straight arms, keeping the hips high the whole time.',
+    mistakes:['Hips dropping so it turns into a normal push-up.','Head landing behind the hands instead of in front.','Elbows flaring wide.'],
+    injury:'Neck or shoulder pressure: keep the head neutral and look at the floor, not at your feet.' },
+  hs: { label:'Handstand', skill:true, src:{n:'Video: “Wall Handstand for Beginners” — Summerfunfitness / “How to Handstand” — Anna McNulty', u:'https://www.youtube.com/watch?v=2XMj3cVh-Hw'},
+    setup:'Warm the wrists for a couple of minutes, place the hands shoulder width with fingers spread, and start at the wall.',
+    lower:'Come down the way you went up: step or pivot out to one side, never fall straight backward.',
+    drive:'Stack wrists, shoulders, hips and heels in one line and push the floor away; hold only as long as the line stays clean.',
+    mistakes:['Shrugging the shoulders toward the ears.','Arching the lower back to look vertical.','Skipping wrist warm-up.','Bailing out by collapsing instead of stepping down.'],
+    injury:'Wrist pain is common early: stop, stretch and build the wall plank first. Never practise handstands to failure alone without a safe exit.' },
+  fl: { label:'Front lever', skill:true, src:{n:'Video: “How to do a Front Lever (Beginner to Advanced 8 Step Guide)” — Jerry Teixeira', u:'https://www.youtube.com/watch?v=btoE-hEh8yg'},
+    setup:'Hang from the bar with straight arms, shoulders pulled down, and start from the tuck position.',
+    lower:'Lower slowly out of the hold rather than dropping, and keep the elbows straight the whole time.',
+    drive:'Squeeze lats and abs to bring the hips up to bar level; the hold counts only when the hips are level.',
+    mistakes:['Bending the elbows, which turns it into a pull-up.','Hips hanging below the bar.','Jumping to a harder level before owning the current one.'],
+    injury:'Do it fresh at the start of the session; elbow pain means step back a level.' },
+  mu: { label:'Muscle-up', skill:true, src:{n:'Video: “How To Muscle Up” — Brandon William', u:'https://www.youtube.com/watch?v=uASGBouLpes'},
+    setup:'Use a false grip on the bar and start from a dead hang with the bar close to the body.',
+    lower:'Practise the lowering half too: a slow, controlled negative from the top of the support position back over the bar.',
+    drive:'Pull high enough that the bar reaches the lower chest, then roll the elbows over the bar and press out.',
+    mistakes:['Kipping and using the legs to get over.','Elbows flaring out so the bar drifts away.','Trying it at the end of a session when already tired.'],
+    injury:'Elbow and wrist strain is the usual cost of forcing it: stay on the false grip and transition drills until they are clean.' },
+  legs: { label:'Legs', src:{n:'ExRx.net — Squat', u:'https://exrx.net/WeightExercises/Quadriceps/BWSquat'},
+    setup:'Stand with the arms extended forward for balance and the feet about shoulder width.',
+    lower:'Squat down by bending the hips back while the knees bend forward, back straight, knees tracking in the same direction as the feet, until the thighs pass parallel.',
+    drive:'Squat up by extending the knees and hips back to standing.',
+    mistakes:['Heels lifting off the floor.','Knees caving inward.','Rounding the lower back at the bottom.'],
+    injury:'Knee or lower-back pain: reduce depth and use a box to sit back to.' },
+  core: { label:'Core', src:{n:'Video: “Best Core Exercise — Hollow Body Hold (Do It Right)” — Kace Hollingsworth / “Master Hanging Leg Raises” — Clench Fitness', u:'https://www.youtube.com/watch?v=KgkU7yAEW90'},
+    setup:'For hollow holds, lie on your back, press the lower back into the floor and lift shoulders and legs.',
+    lower:'Lower the legs or the body only as far as you can keep the lower back flat.',
+    drive:'Hold the braced position and breathe; quality time beats long shaky time.',
+    mistakes:['Lower back arching off the floor.','Holding the breath.','For hanging work: swinging instead of controlling.'],
+    injury:'Lower-back discomfort means the position is too hard — tuck the knees more.' },
+  pull2: { label:'Horizontal pull', src:{n:'Video: “Prone T-Raise Exercise” — Elite Performance Institute', u:'https://www.youtube.com/watch?v=aOYRQxpsMmA'},
+    setup:'Set up so you pull your body toward a bar or table edge, or lie face down for raises.',
+    lower:'Lower under control until the arms are straight.',
+    drive:'Pull the chest to the edge, squeezing the shoulder blades together, or lift the arms with thumbs up.',
+    mistakes:['Using the hips to heave the body up.','Shrugging instead of squeezing the shoulder blades.','Short range at the top.'],
+    injury:'Shoulder pain: keep the elbows soft and reduce the range.' },
+  hinge: { label:'Hinge', src:{n:'Video: “Single Leg Romanian Deadlift (SL RDL) Tutorial” — Edison Dudoit', u:'https://www.youtube.com/watch?v=8fvoRbInHg4'},
+    setup:'Stand on one leg with a soft knee and the other foot just off the floor.',
+    lower:'Hinge at the hip and send the free leg back as the torso tips forward, keeping the hips square.',
+    drive:'Return by squeezing the glute of the standing leg until you are upright.',
+    mistakes:['Rounding the back.','Hips rotating open to one side.','Bending the knee into a squat instead of hinging.'],
+    injury:'Hamstring or lower-back pull: shorten the range and slow down.' },
+  hang: { label:'Grip', src:{n:'Video: “How To Dead Hang Correctly” — FitnessFAQs', u:'https://www.youtube.com/watch?v=dOCQjaasbGs'},
+    setup:'Grip the bar with both hands, thumbs around it, and hang with the body still.',
+    lower:'Come off the bar by stepping down, not by dropping.',
+    drive:'Hang with the shoulders active — pull them slightly down — and breathe.',
+    mistakes:['Hanging completely passive for long holds with painful shoulders.','Swinging.','Letting the grip slip without chalk or rest.'],
+    injury:'Elbow or shoulder pain: shorten the hold and rest more between sets.' },
+  side: { label:'Side core', src:{n:'ExRx.net — Side Plank', u:'https://exrx.net/WeightExercises/Obliques/BWSidePlank'},
+    setup:'Lie on your side on a mat, forearm under the shoulder and perpendicular to the body, top leg directly over the bottom leg.',
+    lower:'Lower the hips only at the end of the set — during the hold keep them up.',
+    drive:'Raise the body by straightening the waist until the body is rigid, and hold.',
+    mistakes:['Hips sinking.','Shoulder collapsing into the ear.','Rotating the chest toward the floor.'],
+    injury:'Shoulder pressure: move to the knee version.' }
+};
+(function(){
+  var byName = {};
+  for (var k in window.MOVES){
+    window.MOVES[k].ladder.forEach(function(lv){ byName[lv.n] = k; });
+  }
+  window.FORM_BY_NAME = byName;
+})();
 
 </script>
 <script>
@@ -877,6 +1006,31 @@ function openVideo(name, target){
   });
 }
 
+/* ---------- form guidance ---------- */
+function formKeyOf(name){ return (window.FORM_BY_NAME||{})[name] || null; }
+function formBtn(name){
+  var k = formKeyOf(name); if(!k || !window.FORMS || !window.FORMS[k]) return '';
+  return '<button type="button" class="formbtn" data-form="'+esc(name)+'">📋 Form</button>';
+}
+function openForm(name){
+  var k = formKeyOf(name), f = k && window.FORMS ? window.FORMS[k] : null;
+  if(!f) return;
+  var ov = document.createElement('div'); ov.id='formOv'; ov.className='vidov';
+  ov.innerHTML = '<div class="vidsheet" role="dialog" aria-modal="true" aria-label="Form '+esc(name)+'">'+
+    '<div class="vidhead"><span class="vidtitle"><bdi>'+esc(name)+'</bdi></span><button type="button" class="vidclose" id="formX" aria-label="Close">✕</button></div>'+
+    '<div class="formbody">'+
+      '<p class="kv"><b>Set up:</b> '+esc(f.setup)+'</p>'+
+      '<p class="kv"><b>Lowering:</b> '+esc(f.lower)+'</p>'+
+      '<p class="kv"><b>Drive:</b> '+esc(f.drive)+'</p>'+
+      '<h4>Common mistakes</h4><ul class="clean">'+f.mistakes.map(function(m){return '<li>'+esc(m)+'</li>';}).join('')+'</ul>'+
+      '<div class="warnbox"><b>Injury note:</b> '+esc(f.injury)+'</div>'+
+      '<p class="muted">Source: <a class="vidalt" href="'+esc(f.src.u)+'" target="_blank" rel="noopener noreferrer">'+esc(f.src.n)+'</a></p>'+
+    '</div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', function(e){ if(e.target===ov) ov.remove(); });
+  ov.querySelector('#formX').addEventListener('click', function(){ ov.remove(); });
+}
+
 /* ---------- assessment ---------- */
 var AW_STEPS = 8;
 function awStart(fresh){
@@ -1140,7 +1294,7 @@ function viewToday(){
                 : '<div class="step"><button type="button" data-dec="'+i+','+j2+'" aria-label="Less">−</button><b>'+val+'</b><button type="button" data-inc="'+i+','+j2+'" aria-label="More">+</button></div>')+
           '<button type="button" class="tick'+(dn?' on':'')+'" data-set="'+i+','+j2+'" aria-pressed="'+(dn?'true':'false')+'" aria-label="Set '+(j2+1)+' — '+esc(ex[0])+'">'+(dn?'✓':'')+'</button></div>';
       }
-      html += '</div>'+vidBtn(ex[0], ex[1])+'</div></div></div>';
+      html += '</div><div class="btnrow">'+vidBtn(ex[0], ex[1])+formBtn(ex[0])+'</div></div></div></div>';
     });
     html += '<div class="note">Skills first while you are fresh, then strength, then accessories. Never take a skill to failure.</div>';
   }
@@ -1203,7 +1357,7 @@ function viewLadders(){
       var n = i+1, isCur = n===cur;
       html += '<div class="stage'+(isCur?' cur':'')+'"><img src="'+lv.img+'" alt="'+esc(lv.n)+'" data-img="'+lv.img+'">'+
         '<div style="flex:1"><p class="stnum">Level '+n+(isCur?' <span class="badge">You are here</span>':'')+'</p><p class="nm"><bdi>'+esc(lv.n)+'</bdi></p>'+
-        vidBtn(lv.n, '')+
+        '<div class="btnrow">'+vidBtn(lv.n, '')+formBtn(lv.n)+'</div>'+
         '<p class="kv"><b>Work:</b> '+esc(presText(lv))+'</p>'+
         '<p class="kv"><b>Move up when:</b> '+esc(lv.crit)+'</p>'+
         (isCur? '':'<button type="button" class="btn ghost" style="min-height:40px;font-size:14px;padding:6px" data-lvl="'+k+','+n+'">I am at this level</button>')+
@@ -1511,6 +1665,8 @@ app.addEventListener('click', function(ev){
     var unit = mm.u==='sec' ? 'seconds' : 'reps';
     var ans = prompt('Target for this session ('+unit+'):', String(ss.v));
     if(ans!==null && ans.trim()!=='' && !isNaN(+ans)) setManual(dk3, day3.key, ex3, Math.round(+ans));
+  } else if(t.hasAttribute('data-form')){
+    openForm(t.getAttribute('data-form'));
   } else if(t.hasAttribute('data-video')){
     openVideo(t.getAttribute('data-video'), t.getAttribute('data-target'));
   } else if(t.hasAttribute('data-rest')){

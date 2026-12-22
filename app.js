@@ -134,6 +134,31 @@ function openVideo(name, target){
   });
 }
 
+/* ---------- form guidance ---------- */
+function formKeyOf(name){ return (window.FORM_BY_NAME||{})[name] || null; }
+function formBtn(name){
+  var k = formKeyOf(name); if(!k || !window.FORMS || !window.FORMS[k]) return '';
+  return '<button type="button" class="formbtn" data-form="'+esc(name)+'">📋 Form</button>';
+}
+function openForm(name){
+  var k = formKeyOf(name), f = k && window.FORMS ? window.FORMS[k] : null;
+  if(!f) return;
+  var ov = document.createElement('div'); ov.id='formOv'; ov.className='vidov';
+  ov.innerHTML = '<div class="vidsheet" role="dialog" aria-modal="true" aria-label="Form '+esc(name)+'">'+
+    '<div class="vidhead"><span class="vidtitle"><bdi>'+esc(name)+'</bdi></span><button type="button" class="vidclose" id="formX" aria-label="Close">✕</button></div>'+
+    '<div class="formbody">'+
+      '<p class="kv"><b>Set up:</b> '+esc(f.setup)+'</p>'+
+      '<p class="kv"><b>Lowering:</b> '+esc(f.lower)+'</p>'+
+      '<p class="kv"><b>Drive:</b> '+esc(f.drive)+'</p>'+
+      '<h4>Common mistakes</h4><ul class="clean">'+f.mistakes.map(function(m){return '<li>'+esc(m)+'</li>';}).join('')+'</ul>'+
+      '<div class="warnbox"><b>Injury note:</b> '+esc(f.injury)+'</div>'+
+      '<p class="muted">Source: <a class="vidalt" href="'+esc(f.src.u)+'" target="_blank" rel="noopener noreferrer">'+esc(f.src.n)+'</a></p>'+
+    '</div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener('click', function(e){ if(e.target===ov) ov.remove(); });
+  ov.querySelector('#formX').addEventListener('click', function(){ ov.remove(); });
+}
+
 /* ---------- assessment ---------- */
 var AW_STEPS = 8;
 function awStart(fresh){
@@ -397,7 +422,7 @@ function viewToday(){
                 : '<div class="step"><button type="button" data-dec="'+i+','+j2+'" aria-label="Less">−</button><b>'+val+'</b><button type="button" data-inc="'+i+','+j2+'" aria-label="More">+</button></div>')+
           '<button type="button" class="tick'+(dn?' on':'')+'" data-set="'+i+','+j2+'" aria-pressed="'+(dn?'true':'false')+'" aria-label="Set '+(j2+1)+' — '+esc(ex[0])+'">'+(dn?'✓':'')+'</button></div>';
       }
-      html += '</div>'+vidBtn(ex[0], ex[1])+'</div></div></div>';
+      html += '</div><div class="btnrow">'+vidBtn(ex[0], ex[1])+formBtn(ex[0])+'</div></div></div></div>';
     });
     html += '<div class="note">Skills first while you are fresh, then strength, then accessories. Never take a skill to failure.</div>';
   }
@@ -460,7 +485,7 @@ function viewLadders(){
       var n = i+1, isCur = n===cur;
       html += '<div class="stage'+(isCur?' cur':'')+'"><img src="'+lv.img+'" alt="'+esc(lv.n)+'" data-img="'+lv.img+'">'+
         '<div style="flex:1"><p class="stnum">Level '+n+(isCur?' <span class="badge">You are here</span>':'')+'</p><p class="nm"><bdi>'+esc(lv.n)+'</bdi></p>'+
-        vidBtn(lv.n, '')+
+        '<div class="btnrow">'+vidBtn(lv.n, '')+formBtn(lv.n)+'</div>'+
         '<p class="kv"><b>Work:</b> '+esc(presText(lv))+'</p>'+
         '<p class="kv"><b>Move up when:</b> '+esc(lv.crit)+'</p>'+
         (isCur? '':'<button type="button" class="btn ghost" style="min-height:40px;font-size:14px;padding:6px" data-lvl="'+k+','+n+'">I am at this level</button>')+
@@ -768,6 +793,8 @@ app.addEventListener('click', function(ev){
     var unit = mm.u==='sec' ? 'seconds' : 'reps';
     var ans = prompt('Target for this session ('+unit+'):', String(ss.v));
     if(ans!==null && ans.trim()!=='' && !isNaN(+ans)) setManual(dk3, day3.key, ex3, Math.round(+ans));
+  } else if(t.hasAttribute('data-form')){
+    openForm(t.getAttribute('data-form'));
   } else if(t.hasAttribute('data-video')){
     openVideo(t.getAttribute('data-video'), t.getAttribute('data-target'));
   } else if(t.hasAttribute('data-rest')){
