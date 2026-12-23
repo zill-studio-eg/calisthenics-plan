@@ -23,7 +23,7 @@ function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e
 var D=[], PROG={}, MAP={}, PLAN=null;
 function assessInput(){
   var a = (state.assess && state.assess.ans) || {};
-  var o = { weight:a.weight||69, height:a.height||175, age:a.age||28, pullups:a.pullups||0,
+  var o = { weight:a.weight||70, height:a.height||170, age:a.age||30, pullups:a.pullups||0,
             pushups:a.pushups||0, dips:a.dips||0, handstand:a.handstand||'no',
             frontlever:a.frontlever||'no', days:a.days||5, goal:a.goal||'muscle',
             suggested:(state.assess&&state.assess.suggested)||'muscle', levels:state.levels };
@@ -173,7 +173,7 @@ function openForm(name){
 var AW_STEPS = 10;
 function awStart(fresh){
   state.aw = { step:0, ans: fresh ? {} : Object.assign({}, (state.assess&&state.assess.ans)||{}) };
-  if(!state.aw.ans.weight) state.aw.ans = { weight:69, height:175, age:28 };
+  /* no prefilled values: nothing personal is shipped in the app */
   save(); render();
 }
 function awSet(k, v){ state.aw.ans[k] = v; save(); }
@@ -263,7 +263,7 @@ function awView(){
   var nav = '<div class="card tight"><div class="row">'+
     (st>0? '<button type="button" class="btn ghost" data-aw-back="1">Back</button>':'')+
     '<button type="button" class="btn primary" data-aw-next="1"'+(canNext?'':' disabled')+'>'+(last? 'Build my plan':'Next')+'</button></div>'+
-    (state.assess? '':'<button type="button" class="btn ghost" data-aw-skip="1" style="margin-top:8px">Skip — use my last known numbers</button>')+
+    (state.assess? '':'<button type="button" class="btn ghost" data-aw-skip="1" style="margin-top:8px">Skip — start with a general beginner plan</button>')+
     '</div>';
   return head + body + nav;
 }
@@ -610,9 +610,9 @@ function viewLog(){
   html += '</div>';
   html += '<div class="card"><h3>New entry</h3><form class="log" id="logForm">'+
     '<div><label class="f" for="lgD">Date</label><input type="date" id="lgD" value="'+todayKey()+'" required></div>'+
-    '<div class="row"><div><label class="f" for="lgW">Weight (kg)</label><input type="number" id="lgW" step="0.1" min="30" max="200" inputmode="decimal" placeholder="69" required></div>'+
-    '<div><label class="f" for="lgPU">Pull-ups</label><input type="number" id="lgPU" step="1" min="0" max="100" inputmode="numeric" placeholder="9" required></div></div>'+
-    '<div><label class="f" for="lgPS">Push-ups</label><input type="number" id="lgPS" step="1" min="0" max="300" inputmode="numeric" placeholder="40" required></div>'+
+    '<div class="row"><div><label class="f" for="lgW">Weight (kg)</label><input type="number" id="lgW" step="0.1" min="30" max="200" inputmode="decimal" required></div>'+
+    '<div><label class="f" for="lgPU">Pull-ups</label><input type="number" id="lgPU" step="1" min="0" max="100" inputmode="numeric" required></div></div>'+
+    '<div><label class="f" for="lgPS">Push-ups</label><input type="number" id="lgPS" step="1" min="0" max="300" inputmode="numeric" required></div>'+
     '<button class="btn primary" type="submit">Save entry</button></form></div>';
   html += '<div class="card"><div class="hd"><h2>All entries</h2><span class="chip">'+es.length+'</span></div><div class="entries">';
   if(!es.length) html += '<p class="muted">No entries yet. Take one measurement today.</p>';
@@ -758,7 +758,7 @@ function viewSession(){
 function viewWelcome(){
   return '<div class="card"><h2>AB Thenics</h2><p class="muted">A short assessment builds your plan: level, goal, weekly split, sets and reps, and calories. Everything stays on the phone.</p>'+
     '<button type="button" class="btn primary big" data-aw-start="1">Start assessment</button>'+
-    '<button type="button" class="btn ghost" data-aw-skip="1" style="margin-top:8px">Skip — use my last known numbers</button></div>';
+    '<button type="button" class="btn ghost" data-aw-skip="1" style="margin-top:8px">Skip — start with a general beginner plan</button></div>';
 }
 
 /* ---------- render ---------- */
@@ -783,8 +783,8 @@ app.addEventListener('click', function(ev){
   if(!t) return;
   if(t.hasAttribute('data-aw-start')){ awStart(true); }
   else if(t.hasAttribute('data-aw-skip')){
-    state.aw = { step:AW_STEPS-1, ans:{ weight:69, height:175, age:28, pullups:9, pushups:40, dips:30,
-      handstand:'no', frontlever:'no', hang:'15to30', days:5, goal:'muscle', equip:['bar'] } };
+    state.aw = { step:AW_STEPS-1, ans:{ weight:70, height:170, age:30, pullups:0, pushups:0, dips:0,
+      handstand:'no', frontlever:'no', hang:'0', days:3, goal:'fitness', equip:['nothing'] } };
     awFinish();
   }
   else if(t.hasAttribute('data-aw-next')){
