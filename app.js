@@ -196,6 +196,12 @@ function awFinish(){
 function goalName(k){ var g = CALC.GOALS.filter(function(x){return x.k===k;})[0]; return g? g.name : k; }
 function goalIcon(k){ var g = CALC.GOALS.filter(function(x){return x.k===k;})[0]; return g? g.icon : '🎯'; }
 
+function awCanNext(){
+  var a = state.aw.ans, st = state.aw.step;
+  return st===0 ? !!(a.weight && a.height && a.age) : (st>=1 && st<=3) ? true
+       : st===4 ? !!a.hang : st===5 ? !!a.handstand : st===6 ? !!a.frontlever
+       : st===7 ? !!(a.equip && a.equip.length) : st===8 ? !!a.days : !!a.goal;
+}
 function awView(){
   var a = state.aw.ans, st = state.aw.step;
   var head = '<div class="card"><div class="hd"><div><h2>Quick assessment</h2><div class="sub">Step '+(st+1)+' of '+AW_STEPS+'</div></div>'+
@@ -256,9 +262,7 @@ function awView(){
       '<button type="button" class="awgoal'+(a.goal==='suggest'?' on':'')+'" data-awgoal="suggest">'+
         '<b>🤔 Not sure — suggest one</b><small>We pick the goal your current numbers are closest to.</small></button></div></div>';
   }
-  var canNext = st===0 ? (a.weight&&a.height&&a.age) : (st>=1 && st<=3) ? true
-              : st===4 ? !!a.hang : st===5 ? !!a.handstand : st===6 ? !!a.frontlever
-              : st===7 ? (a.equip && a.equip.length) : st===8 ? !!a.days : !!a.goal;
+  var canNext = awCanNext();
   var last = st===AW_STEPS-1;
   var nav = '<div class="card tight"><div class="row">'+
     (st>0? '<button type="button" class="btn ghost" data-aw-back="1">Back</button>':'')+
@@ -878,6 +882,8 @@ document.addEventListener('input', function(ev){
     var v = el.value===''? '' : +el.value;
     state.aw.ans[el.getAttribute('data-awk')] = v;
     save();
+    var nb = document.querySelector('[data-aw-next]');
+    if(nb) nb.disabled = !awCanNext();
   }
 });
 document.addEventListener('submit', function(ev){
